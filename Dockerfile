@@ -55,15 +55,18 @@ RUN cd server && npm ci --omit=dev
 ENV MALLOC_ARENA_MAX=2
 ENV UV_THREADPOOL_SIZE=2
 ENV VIPS_CONCURRENCY=1
+ENV XDG_DATA_HOME=/app/server/xdg
 ENV JAVA_TOOL_OPTIONS="-Xmx96m -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k"
 
 COPY server/ ./server/
 COPY web/ ./web/
 COPY --from=android-builder /build/android-template/app/build/outputs/apk/release/app-release-unsigned.apk ./server/template/template.apk
 
-# Pre-decode template.apk at build time so runtime never needs to spawn apktool d
-RUN apktool d -f -s /app/server/template/template.apk -o /app/server/work/decoded-template \
-    && node -e "const fs=require('fs'); const s=fs.statSync('/app/server/template/template.apk'); fs.writeFileSync('/app/server/work/decoded-meta.json', JSON.stringify({signature: s.size + ':' + s.mtimeMs}));"
+# Pre-decode template.apk at build time and grant non-root (UID 1000) write access for HF Spaces
+RUN mkdir -p /app/server/work/builds /app/server/xdg \
+    && apktool d -f -s /app/server/template/template.apk -o /app/server/work/decoded-template \
+    && node -e "const fs=require('fs'); const s=fs.statSync('/app/server/template/template.apk'); fs.writeFileSync('/app/server/work/decoded-meta.json', JSON.stringify({signature: s.size + ':' + s.mtimeMs}));" \
+    && chmod -R a+rwX /app/server/work /app/server/xdg
 
 WORKDIR /app/server
 EXPOSE 3000
