@@ -1,0 +1,11 @@
+{
+  "framework": null,
+  "buildCommand": "node -e \"\"",
+  "outputDirectory": "web",
+  "rewrites": [
+    {
+      "source": "/d/:code",
+      "destination": "/api/download?run_id=:code"
+    }
+  ]
+}

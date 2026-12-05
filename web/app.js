@@ -140,8 +140,13 @@ async function checkHealth() {
       }
       toolchainPillText.textContent = 'Preview Mode';
       toolchainPill.className = 'status-pill status-warn';
-      toolchainNotice.innerHTML =
-        `URL detection &amp; TV preview are active. To build real <code>.apk</code> files, run via Docker or provide: <code>${missing.join(', ')}</code>.`;
+      if (data.mode === 'github-actions') {
+        toolchainNotice.innerHTML =
+          `URL detection &amp; TV preview are active. Missing Vercel configuration: <code>${(data.missing || []).join(', ')}</code>.`;
+      } else {
+        toolchainNotice.innerHTML =
+          `URL detection &amp; TV preview are active. To build real <code>.apk</code> files, run via Docker or provide: <code>${missing.join(', ')}</code>.`;
+      }
       toolchainNotice.hidden = false;
     }
   } catch {
@@ -288,6 +293,70 @@ resetIconBtn.addEventListener('click', () => {
   updatePreview();
 });
 
+function renderBuildResult(data) {
+  const mb = (data.sizeBytes / (1024 * 1024)).toFixed(2);
+  resultSize.textContent = `${mb} MB`;
+  resultPackage.textContent = data.packageId ? `Package: ${data.packageId}` : 'Signed Android TV APK';
+  downloadApkLink.href = data.downloadPath;
+  downloadApkLink.setAttribute('download', data.filename || 'Site2TV-tv.apk');
+  shortUrlText.textContent = data.downloadUrl;
+  shortCodeText.textContent = data.code;
+  resultBox.hidden = false;
+}
+
+async function compactIconForDispatch(dataUrl) {
+  if (!dataUrl || dataUrl.length <= 32_000) return dataUrl;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(null);
+      ctx.drawImage(img, 0, 0, size, size);
+      const out = canvas.toDataURL('image/png');
+      resolve(out.length <= 42_000 ? out : null);
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+async function pollBuildStatus({ buildId, runId }) {
+  let currentRunId = runId || '';
+  const maxAttempts = 80; // ~4 minutes at 3s intervals
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const qs = new URLSearchParams();
+    if (currentRunId) qs.set('run_id', currentRunId);
+    if (buildId) qs.set('build_id', buildId);
+
+    const res = await fetch(`/api/status?${qs.toString()}`);
+    const data = await readJsonSafe(res);
+    if (!res.ok || !data) {
+      throw new Error(data?.error || `Status check failed (HTTP ${res.status}).`);
+    }
+
+    if (data.runId) currentRunId = data.runId;
+
+    if (data.status === 'queued') {
+      buildProgressText.textContent = 'Queued on GitHub Actions builder...';
+    } else if (data.status === 'in_progress') {
+      buildProgressText.textContent = 'Building & signing Android TV APK on GitHub...';
+    } else if (data.status === 'completed') {
+      if (data.conclusion === 'success' && data.downloadPath) {
+        return data;
+      }
+      throw new Error(data.error || `GitHub Actions build ${data.conclusion || 'failed'}.`);
+    }
+  }
+
+  throw new Error('Build timed out waiting for GitHub Actions.');
+}
+
 // Form submission & APK build
 buildForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -303,21 +372,22 @@ buildForm.addEventListener('submit', async (e) => {
     return;
   }
 
-  setBuildLoading(true, 'Generating 320×180 TV banner and patching APK...');
+  setBuildLoading(true, 'Preparing Android TV app configuration...');
   const stepTimer = setTimeout(() => {
-    if (isBuilding) {
-      buildProgressText.textContent = 'Zipaligning and signing Android TV APK...';
+    if (isBuilding && buildProgressText.textContent.startsWith('Preparing')) {
+      buildProgressText.textContent = 'Patching TV banner and signing Android TV APK...';
     }
   }, 1500);
 
   try {
+    const iconPayload = await compactIconForDispatch(currentIconDataUrl);
     const res = await fetch('/api/build', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         url,
         appName: appNameInput.value.trim(),
-        iconDataUrl: currentIconDataUrl,
+        iconDataUrl: iconPayload,
         enableMouseCursor: mouseToggle.checked,
         desktopMode: desktopToggle.checked
       })
@@ -328,16 +398,15 @@ buildForm.addEventListener('submit', async (e) => {
       return;
     }
 
-    const mb = (data.sizeBytes / (1024 * 1024)).toFixed(2);
-    resultSize.textContent = `${mb} MB`;
-    resultPackage.textContent = `Package: ${data.packageId}`;
-    downloadApkLink.href = data.downloadPath;
-    downloadApkLink.setAttribute('download', data.filename);
-    shortUrlText.textContent = data.downloadUrl;
-    shortCodeText.textContent = data.code;
-    resultBox.hidden = false;
-  } catch {
-    showError('Failed to reach the Site2TV server.');
+    if (data.status === 'queued') {
+      buildProgressText.textContent = 'Triggered GitHub Actions build (~45–90s)...';
+      const completed = await pollBuildStatus({ buildId: data.buildId, runId: data.runId });
+      renderBuildResult(completed);
+    } else {
+      renderBuildResult(data);
+    }
+  } catch (err) {
+    showError(err?.message || 'Failed to reach the Site2TV server.');
   } finally {
     clearTimeout(stepTimer);
     setBuildLoading(false);

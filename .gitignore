@@ -5,6 +5,7 @@ server/node_modules/
 # Runtime / generated build artifacts
 server/work/
 server/template/*.apk
+dist/
 
 # Android / Gradle build outputs
 android-template/.gradle/

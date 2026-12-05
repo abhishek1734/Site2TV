@@ -1,0 +1,109 @@
+name: Build Site2TV APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: Unique build identifier
+        required: true
+        type: string
+      url:
+        description: Target website URL
+        required: true
+        type: string
+      app_name:
+        description: Android TV app name
+        required: false
+        default: ""
+        type: string
+      icon_b64:
+        description: Optional base64 PNG icon
+        required: false
+        default: ""
+        type: string
+      enable_mouse_cursor:
+        description: Enable virtual mouse cursor
+        required: false
+        default: "true"
+        type: string
+      desktop_mode:
+        description: Use desktop user agent
+        required: false
+        default: "true"
+        type: string
+
+run-name: "Build ${{ inputs.build_id }} - ${{ inputs.app_name || 'Site2TV' }}"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: server/package-lock.json
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Restore cached template.apk
+        id: cache-template
+        uses: actions/cache@v4
+        with:
+          path: server/template/template.apk
+          key: template-apk-${{ hashFiles('android-template/**') }}
+
+      - name: Set up Gradle
+        if: steps.cache-template.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Compile Android TV template APK (only on cache miss)
+        if: steps.cache-template.outputs.cache-hit != 'true'
+        working-directory: android-template
+        run: |
+          gradle assembleRelease --no-daemon
+          mkdir -p ../server/template
+          cp app/build/outputs/apk/release/app-release-unsigned.apk ../server/template/template.apk
+
+      - name: Install apktool and expose Android build-tools
+        run: |
+          mkdir -p /tmp/apktool
+          curl -fsSL https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o /tmp/apktool/apktool.jar
+          printf '#!/bin/sh\nexec java -jar /tmp/apktool/apktool.jar "$@"\n' | sudo tee /usr/local/bin/apktool >/dev/null
+          sudo chmod +x /usr/local/bin/apktool
+          BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools"/* | sort -V | tail -n 1)
+          echo "$BUILD_TOOLS_DIR" >> "$GITHUB_PATH"
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci --omit=dev
+
+      - name: Patch and sign Android TV APK
+        working-directory: server
+        env:
+          BUILD_URL: ${{ inputs.url }}
+          BUILD_APP_NAME: ${{ inputs.app_name }}
+          BUILD_ICON_B64: ${{ inputs.icon_b64 }}
+          BUILD_MOUSE: ${{ inputs.enable_mouse_cursor }}
+          BUILD_DESKTOP: ${{ inputs.desktop_mode }}
+          BUILD_OUT_DIR: ${{ github.workspace }}/dist
+        run: node src/cliBuild.js
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site2tv-${{ inputs.build_id }}
+          path: dist/*.apk
+          retention-days: 1
