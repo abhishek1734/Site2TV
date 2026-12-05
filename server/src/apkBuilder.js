@@ -337,13 +337,15 @@ export class ApkBuilder {
       await this.renderIconsAndBanner(path.join(jobDir, 'res'), appName, iconDataUrl);
 
       // 5. Rebuild, zipalign, and sign
-      await execFileAsync('apktool', ['b', jobDir, '-o', unsignedApk], { timeout: 60_000 });
+      await execFileAsync('apktool', ['b', '-j', '1', jobDir, '-o', unsignedApk], { timeout: 90_000 });
       await execFileAsync('zipalign', ['-p', '-f', '4', unsignedApk, alignedApk], { timeout: 30_000 });
       await execFileAsync(
         'apksigner',
         [
-          '-JXmx128m',
+          '-JXmx96m',
+          '-JXX:ActiveProcessorCount=1',
           '-JXX:+UseSerialGC',
+          '-JXX:TieredStopAtLevel=1',
           'sign',
           '--ks',
           this.keystorePath,

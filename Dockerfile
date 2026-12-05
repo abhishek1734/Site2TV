@@ -52,6 +52,11 @@ WORKDIR /app
 COPY server/package*.json ./server/
 RUN cd server && npm ci --omit=dev
 
+ENV MALLOC_ARENA_MAX=2
+ENV UV_THREADPOOL_SIZE=2
+ENV VIPS_CONCURRENCY=1
+ENV JAVA_TOOL_OPTIONS="-Xmx96m -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss256k"
+
 COPY server/ ./server/
 COPY web/ ./web/
 COPY --from=android-builder /build/android-template/app/build/outputs/apk/release/app-release-unsigned.apk ./server/template/template.apk
