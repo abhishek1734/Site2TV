@@ -6,6 +6,7 @@ import test from 'node:test';
 import { ApkBuilder, generatePackageId, sanitizeFilename } from '../src/apkBuilder.js';
 import { createApp } from '../src/index.js';
 import { deriveAppNameFromUrl, isPrivateOrLocalIp, normalizeUrl } from '../src/urlInspector.js';
+import { extractApkFromArtifactZip } from '../../api/_lib/github.mjs';
 
 test('normalizeUrl prepends https and rejects invalid schemes', () => {
   assert.equal(normalizeUrl('example.com').toString(), 'https://example.com/');
@@ -95,4 +96,40 @@ test('Express API serves web UI, health, and inspect endpoints', async () => {
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('extractApkFromArtifactZip extracts stored .apk entry', () => {
+  const nameBuf = Buffer.from('Test-tv.apk', 'utf8');
+  const payload = Buffer.from('PK\x03\x04apk-data');
+
+  // Minimal stored ZIP (LFH + CDH + EOCD)
+  const lfh = Buffer.alloc(30 + nameBuf.length);
+  lfh.writeUInt32LE(0x04034b50, 0);
+  lfh.writeUInt16LE(20, 4);
+  lfh.writeUInt32LE(payload.length, 18);
+  lfh.writeUInt32LE(payload.length, 22);
+  lfh.writeUInt16LE(nameBuf.length, 26);
+  nameBuf.copy(lfh, 30);
+
+  const cdh = Buffer.alloc(46 + nameBuf.length);
+  cdh.writeUInt32LE(0x02014b50, 0);
+  cdh.writeUInt16LE(20, 4);
+  cdh.writeUInt16LE(20, 6);
+  cdh.writeUInt32LE(payload.length, 20);
+  cdh.writeUInt32LE(payload.length, 24);
+  cdh.writeUInt16LE(nameBuf.length, 28);
+  nameBuf.copy(cdh, 46);
+
+  const cdOffset = lfh.length + payload.length;
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(1, 8);
+  eocd.writeUInt16LE(1, 10);
+  eocd.writeUInt32LE(cdh.length, 12);
+  eocd.writeUInt32LE(cdOffset, 16);
+
+  const zipBuf = Buffer.concat([lfh, payload, cdh, eocd]);
+  const extracted = extractApkFromArtifactZip(zipBuf);
+  assert.equal(extracted.filename, 'Test-tv.apk');
+  assert.deepEqual(extracted.buffer, payload);
 });
