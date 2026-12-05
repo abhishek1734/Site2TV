@@ -1,4 +1,15 @@
-import { findRunByBuildId, getGitHubConfig, githubRequest } from './_lib/github.mjs';
+import {
+  extractApkFromArtifactZip,
+  findRunByBuildId,
+  getGitHubConfig,
+  githubRequest
+} from './_lib/github.mjs';
+import {
+  findExistingBuild,
+  getSupabaseConfig,
+  getUserFromRequest,
+  saveApkBuild
+} from './_lib/supabase.mjs';
 
 export default async function handler(req, res) {
   const cfg = getGitHubConfig();
@@ -72,16 +83,62 @@ export default async function handler(req, res) {
     const baseUrl = `${proto}://${host}`;
     const code = String(run.id);
 
+    let savedToHistory = false;
+    let finalFilename = `${artifact.name}.apk`;
+    let finalSizeBytes = artifact.size_in_bytes || 700_000;
+
+    // Persist permanently to user's Supabase history if logged in
+    const sb = getSupabaseConfig();
+    if (sb.storageReady) {
+      const user = await getUserFromRequest(req);
+      if (user) {
+        try {
+          const existing = await findExistingBuild(user.id, code);
+          if (existing) {
+            savedToHistory = true;
+            finalFilename = existing.filename || finalFilename;
+            finalSizeBytes = Number(existing.size_bytes || finalSizeBytes);
+          } else {
+            const dlRes = await githubRequest(
+              `/repos/${cfg.owner}/${cfg.repo}/actions/artifacts/${artifact.id}/zip`,
+              { token: cfg.token }
+            );
+            if (dlRes.ok) {
+              const zipBuffer = Buffer.from(await dlRes.arrayBuffer());
+              const apk = extractApkFromArtifactZip(zipBuffer);
+              finalFilename = apk.filename;
+              finalSizeBytes = apk.buffer.length;
+              await saveApkBuild({
+                userId: user.id,
+                runId: code,
+                appName: String(req.query?.app_name || 'Site2TV').slice(0, 40),
+                url: String(req.query?.url || ''),
+                filename: apk.filename,
+                sizeBytes: apk.buffer.length,
+                apkBuffer: apk.buffer,
+                enableMouseCursor: req.query?.mouse !== 'false',
+                desktopMode: req.query?.desktop !== 'false'
+              });
+              savedToHistory = true;
+            }
+          }
+        } catch {
+          // Do not fail the APK build response if optional history archiving fails
+        }
+      }
+    }
+
     return res.status(200).json({
       status: 'completed',
       conclusion: 'success',
       code,
       runId: code,
-      filename: `${artifact.name}.apk`,
+      filename: finalFilename,
       packageId: `GitHub Action Run #${code}`,
-      sizeBytes: artifact.size_in_bytes || 700_000,
+      sizeBytes: finalSizeBytes,
       downloadPath: `/d/${code}`,
-      downloadUrl: `${baseUrl}/d/${code}`
+      downloadUrl: `${baseUrl}/d/${code}`,
+      savedToHistory
     });
   } catch (err) {
     return res.status(502).json({ error: err.message || 'Failed to check build status.' });

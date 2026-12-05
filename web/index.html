@@ -39,6 +39,24 @@
           <span id="toolchainPillText">Checking builder...</span>
         </div>
 
+        <button type="button" id="authLoginBtn" class="btn-header-auth">
+          Log in
+        </button>
+
+        <div id="authUserBar" class="auth-user-bar" hidden>
+          <button type="button" id="openHistoryBtn" class="btn-header-history">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 8v4l3 3" />
+              <circle cx="12" cy="12" r="10" />
+            </svg>
+            <span>My Apps</span>
+            <span id="historyCountBadge" class="history-count" hidden>0</span>
+          </button>
+          <button type="button" id="logoutBtn" class="btn-header-logout" title="Sign out">
+            Log out
+          </button>
+        </div>
+
         <button
           type="button"
           id="mobileMenuBtn"
@@ -60,6 +78,9 @@
       <a href="#how-it-works">How it Works</a>
       <a href="#features">Features</a>
       <a href="#faq">FAQ</a>
+      <button type="button" id="mobileAuthBtn" class="mobile-drawer-action">Log in / Sign up</button>
+      <button type="button" id="mobileHistoryBtn" class="mobile-drawer-action" hidden>My Apps History</button>
+      <button type="button" id="mobileLogoutBtn" class="mobile-drawer-action mobile-drawer-danger" hidden>Log out</button>
     </div>
   </header>
 
@@ -231,7 +252,10 @@
                   </svg>
                   APK Ready
                 </span>
-                <span id="resultSize" class="meta-pill"></span>
+                <div class="result-pills-right">
+                  <span id="savedHistoryBadge" class="saved-history-badge" hidden>Saved to My Apps</span>
+                  <span id="resultSize" class="meta-pill"></span>
+                </div>
               </div>
               <p id="resultPackage" class="result-pkg"></p>
             </div>
@@ -572,6 +596,80 @@
       <p class="footer-copy">&copy; <span id="footerYear">2026</span> Site2TV. Free Web-to-Android TV Generator.</p>
     </div>
   </footer>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="authModalTitle">Sign in to Site2TV</h2>
+          <p class="modal-subtitle">Save generated APKs to your account history and download them anytime.</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="authModal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="authTabSignIn" class="auth-tab active" role="tab" aria-selected="true">Log in</button>
+        <button type="button" id="authTabSignUp" class="auth-tab" role="tab" aria-selected="false">Sign up</button>
+      </div>
+
+      <div id="authSetupNotice" class="alert alert-warn" hidden>
+        Account login is waiting for Supabase setup (<code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code>). Guests can still build APKs without signing in.
+      </div>
+
+      <button type="button" id="googleAuthBtn" class="btn-google">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <div class="auth-divider"><span>or continue with email</span></div>
+
+      <form id="authForm" class="auth-form" novalidate>
+        <div>
+          <label class="field-label" for="authEmailInput">Email address</label>
+          <input id="authEmailInput" class="text-input" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+        <div>
+          <label class="field-label" for="authPasswordInput">Password</label>
+          <input id="authPasswordInput" class="text-input" type="password" autocomplete="current-password" minlength="6" placeholder="Minimum 6 characters" required />
+        </div>
+        <button type="submit" id="authSubmitBtn" class="btn-primary-cta modal-submit-btn">Log in</button>
+      </form>
+
+      <div id="authMessage" class="alert" hidden></div>
+    </div>
+  </div>
+
+  <!-- My TV Apps History Modal -->
+  <div id="historyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle" hidden>
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="historyModalTitle">My TV Apps</h2>
+          <p id="historyUserEmail" class="modal-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="historyModal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="historyNotice" class="alert" hidden></div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </div>
 
   <script src="/app.js"></script>
 </body>

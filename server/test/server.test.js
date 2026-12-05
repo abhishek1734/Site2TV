@@ -7,6 +7,7 @@ import { ApkBuilder, generatePackageId, sanitizeFilename } from '../src/apkBuild
 import { createApp } from '../src/index.js';
 import { deriveAppNameFromUrl, isPrivateOrLocalIp, normalizeUrl } from '../src/urlInspector.js';
 import { extractApkFromArtifactZip } from '../../api/_lib/github.mjs';
+import { extractBearerToken, getSupabaseConfig } from '../../api/_lib/supabase.mjs';
 
 test('normalizeUrl prepends https and rejects invalid schemes', () => {
   assert.equal(normalizeUrl('example.com').toString(), 'https://example.com/');
@@ -132,4 +133,12 @@ test('extractApkFromArtifactZip extracts stored .apk entry', () => {
   const extracted = extractApkFromArtifactZip(zipBuf);
   assert.equal(extracted.filename, 'Test-tv.apk');
   assert.deepEqual(extracted.buffer, payload);
+});
+
+test('extractBearerToken and getSupabaseConfig handle unconfigured env cleanly', () => {
+  assert.equal(extractBearerToken({ headers: { authorization: 'Bearer abc123' } }), 'abc123');
+  assert.equal(extractBearerToken({ headers: {} }), '');
+  const cfg = getSupabaseConfig();
+  assert.equal(typeof cfg.authEnabled, 'boolean');
+  assert.equal(typeof cfg.storageReady, 'boolean');
 });

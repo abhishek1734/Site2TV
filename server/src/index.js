@@ -55,6 +55,8 @@ export function createApp() {
     const toolchain = await builder.checkToolchain();
     res.json({
       ok: true,
+      authEnabled: false,
+      historyEnabled: false,
       ...toolchain
     });
   });

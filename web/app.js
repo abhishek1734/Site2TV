@@ -40,17 +40,51 @@ const previewIconImg = document.getElementById('previewIconImg');
 
 const resultBox = document.getElementById('resultBox');
 const resultSize = document.getElementById('resultSize');
+const savedHistoryBadge = document.getElementById('savedHistoryBadge');
 const resultPackage = document.getElementById('resultPackage');
 const downloadApkLink = document.getElementById('downloadApkLink');
 const shortUrlText = document.getElementById('shortUrlText');
 const shortCodeText = document.getElementById('shortCodeText');
 const copyUrlBtn = document.getElementById('copyUrlBtn');
 
+const authLoginBtn = document.getElementById('authLoginBtn');
+const authUserBar = document.getElementById('authUserBar');
+const openHistoryBtn = document.getElementById('openHistoryBtn');
+const historyCountBadge = document.getElementById('historyCountBadge');
+const logoutBtn = document.getElementById('logoutBtn');
+const mobileAuthBtn = document.getElementById('mobileAuthBtn');
+const mobileHistoryBtn = document.getElementById('mobileHistoryBtn');
+const mobileLogoutBtn = document.getElementById('mobileLogoutBtn');
+
+const authModal = document.getElementById('authModal');
+const authModalTitle = document.getElementById('authModalTitle');
+const authTabSignIn = document.getElementById('authTabSignIn');
+const authTabSignUp = document.getElementById('authTabSignUp');
+const authSetupNotice = document.getElementById('authSetupNotice');
+const googleAuthBtn = document.getElementById('googleAuthBtn');
+const authForm = document.getElementById('authForm');
+const authEmailInput = document.getElementById('authEmailInput');
+const authPasswordInput = document.getElementById('authPasswordInput');
+const authSubmitBtn = document.getElementById('authSubmitBtn');
+const authMessage = document.getElementById('authMessage');
+
+const historyModal = document.getElementById('historyModal');
+const historyUserEmail = document.getElementById('historyUserEmail');
+const historyNotice = document.getElementById('historyNotice');
+const historyList = document.getElementById('historyList');
+
 let currentIconDataUrl = null;
 let currentIconFileName = '';
 let lastInspectedUrl = '';
 let isBuilding = false;
 let isInspecting = false;
+
+let authEnabled = false;
+let historyEnabled = false;
+let supabaseClient = null;
+let currentSession = null;
+let authMode = 'signin';
+let cachedHistoryItems = [];
 
 function updatePreview() {
   const name = appNameInput.value.trim() || 'My Web TV';
@@ -149,6 +183,8 @@ async function checkHealth() {
       }
       toolchainNotice.hidden = false;
     }
+
+    await initAuth(data);
   } catch {
     toolchainPillText.textContent = 'Server Offline';
     toolchainPill.className = 'status-pill status-offline';
@@ -296,12 +332,16 @@ resetIconBtn.addEventListener('click', () => {
 function renderBuildResult(data) {
   const mb = (data.sizeBytes / (1024 * 1024)).toFixed(2);
   resultSize.textContent = `${mb} MB`;
+  savedHistoryBadge.hidden = !data.savedToHistory;
   resultPackage.textContent = data.packageId ? `Package: ${data.packageId}` : 'Signed Android TV APK';
   downloadApkLink.href = data.downloadPath;
   downloadApkLink.setAttribute('download', data.filename || 'Site2TV-tv.apk');
   shortUrlText.textContent = data.downloadUrl;
   shortCodeText.textContent = data.code;
   resultBox.hidden = false;
+  if (data.savedToHistory && currentSession) {
+    loadHistory(false);
+  }
 }
 
 async function compactIconForDispatch(dataUrl) {
@@ -324,7 +364,7 @@ async function compactIconForDispatch(dataUrl) {
   });
 }
 
-async function pollBuildStatus({ buildId, runId }) {
+async function pollBuildStatus({ buildId, runId, url, appName, enableMouseCursor, desktopMode }) {
   let currentRunId = runId || '';
   const maxAttempts = 80; // ~4 minutes at 3s intervals
 
@@ -333,8 +373,17 @@ async function pollBuildStatus({ buildId, runId }) {
     const qs = new URLSearchParams();
     if (currentRunId) qs.set('run_id', currentRunId);
     if (buildId) qs.set('build_id', buildId);
+    if (url) qs.set('url', url);
+    if (appName) qs.set('app_name', appName);
+    qs.set('mouse', String(enableMouseCursor !== false));
+    qs.set('desktop', String(desktopMode !== false));
 
-    const res = await fetch(`/api/status?${qs.toString()}`);
+    const headers = {};
+    if (currentSession?.access_token) {
+      headers.Authorization = `Bearer ${currentSession.access_token}`;
+    }
+
+    const res = await fetch(`/api/status?${qs.toString()}`, { headers });
     const data = await readJsonSafe(res);
     if (!res.ok || !data) {
       throw new Error(data?.error || `Status check failed (HTTP ${res.status}).`);
@@ -400,7 +449,14 @@ buildForm.addEventListener('submit', async (e) => {
 
     if (data.status === 'queued') {
       buildProgressText.textContent = 'Triggered GitHub Actions build (~45–90s)...';
-      const completed = await pollBuildStatus({ buildId: data.buildId, runId: data.runId });
+      const completed = await pollBuildStatus({
+        buildId: data.buildId,
+        runId: data.runId,
+        url: data.url,
+        appName: data.appName,
+        enableMouseCursor: mouseToggle.checked,
+        desktopMode: desktopToggle.checked
+      });
       renderBuildResult(completed);
     } else {
       renderBuildResult(data);
@@ -449,6 +505,375 @@ document.querySelectorAll('.faq-trigger').forEach((trigger) => {
     trigger.setAttribute('aria-expanded', String(!expanded));
     panel.hidden = expanded;
   });
+});
+
+// Auth & Account History
+function openModal(modalEl) {
+  modalEl.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(modalEl) {
+  modalEl.hidden = true;
+  if (authModal.hidden && historyModal.hidden) {
+    document.body.style.overflow = '';
+  }
+}
+
+document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = document.getElementById(btn.getAttribute('data-close-modal'));
+    if (target) closeModal(target);
+  });
+});
+
+[authModal, historyModal].forEach((backdrop) => {
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeModal(backdrop);
+  });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!authModal.hidden) closeModal(authModal);
+    if (!historyModal.hidden) closeModal(historyModal);
+  }
+});
+
+function showAuthMessage(msg, type = 'error') {
+  if (!msg) {
+    authMessage.hidden = true;
+    authMessage.textContent = '';
+    return;
+  }
+  authMessage.textContent = msg;
+  authMessage.className = `alert ${type === 'success' ? 'alert-success' : 'alert-error'}`;
+  authMessage.hidden = false;
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isSignUp = mode === 'signup';
+  authTabSignIn.classList.toggle('active', !isSignUp);
+  authTabSignUp.classList.toggle('active', isSignUp);
+  authTabSignIn.setAttribute('aria-selected', String(!isSignUp));
+  authTabSignUp.setAttribute('aria-selected', String(isSignUp));
+  authModalTitle.textContent = isSignUp ? 'Create your Site2TV account' : 'Sign in to Site2TV';
+  authSubmitBtn.textContent = isSignUp ? 'Create account' : 'Log in';
+  authPasswordInput.setAttribute('autocomplete', isSignUp ? 'new-password' : 'current-password');
+  showAuthMessage('');
+}
+
+authTabSignIn.addEventListener('click', () => setAuthMode('signin'));
+authTabSignUp.addEventListener('click', () => setAuthMode('signup'));
+
+function updateAuthUi() {
+  const signedIn = Boolean(currentSession?.user);
+  authLoginBtn.hidden = signedIn;
+  authUserBar.hidden = !signedIn;
+  mobileAuthBtn.hidden = signedIn;
+  mobileHistoryBtn.hidden = !signedIn;
+  mobileLogoutBtn.hidden = !signedIn;
+
+  if (signedIn) {
+    historyUserEmail.textContent = currentSession.user.email || 'Signed-in account';
+  } else {
+    historyUserEmail.textContent = '';
+    historyCountBadge.hidden = true;
+    historyCountBadge.textContent = '0';
+  }
+}
+
+async function initAuth(healthData) {
+  authEnabled = Boolean(healthData?.authEnabled && healthData?.supabaseUrl && healthData?.supabaseAnonKey);
+  historyEnabled = Boolean(healthData?.historyEnabled);
+  authSetupNotice.hidden = authEnabled;
+  googleAuthBtn.disabled = !authEnabled;
+  authSubmitBtn.disabled = !authEnabled;
+
+  if (!authEnabled) {
+    updateAuthUi();
+    return;
+  }
+
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    supabaseClient = createClient(healthData.supabaseUrl, healthData.supabaseAnonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+
+    const { data } = await supabaseClient.auth.getSession();
+    currentSession = data?.session || null;
+    updateAuthUi();
+    if (currentSession) {
+      loadHistory(false);
+    }
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      currentSession = session || null;
+      updateAuthUi();
+      if (currentSession) {
+        closeModal(authModal);
+        loadHistory(false);
+      } else {
+        cachedHistoryItems = [];
+      }
+    });
+  } catch {
+    authSetupNotice.hidden = false;
+    authSetupNotice.textContent = 'Could not load authentication client. Please try refreshing.';
+  }
+}
+
+function openAuthModal() {
+  setAuthMode('signin');
+  openModal(authModal);
+}
+
+authLoginBtn.addEventListener('click', openAuthModal);
+mobileAuthBtn.addEventListener('click', () => {
+  mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  mobileNavDrawer.hidden = true;
+  openAuthModal();
+});
+
+googleAuthBtn.addEventListener('click', async () => {
+  if (!supabaseClient) return;
+  showAuthMessage('');
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin
+    }
+  });
+  if (error) {
+    showAuthMessage(error.message || 'Could not start Google sign in.');
+  }
+});
+
+authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!supabaseClient) return;
+  showAuthMessage('');
+
+  const email = authEmailInput.value.trim();
+  const password = authPasswordInput.value;
+  if (!email || password.length < 6) {
+    showAuthMessage('Enter a valid email and a password of at least 6 characters.');
+    return;
+  }
+
+  authSubmitBtn.disabled = true;
+  authSubmitBtn.textContent = authMode === 'signup' ? 'Creating account...' : 'Signing in...';
+  try {
+    if (authMode === 'signup') {
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) {
+        showAuthMessage(error.message || 'Sign up failed.');
+        return;
+      }
+      if (data?.session) {
+        currentSession = data.session;
+        updateAuthUi();
+        closeModal(authModal);
+      } else {
+        showAuthMessage('Account created! Check your email to confirm your address, then log in.', 'success');
+      }
+    } else {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        showAuthMessage(error.message || 'Invalid email or password.');
+        return;
+      }
+      currentSession = data?.session || null;
+      updateAuthUi();
+      closeModal(authModal);
+    }
+  } finally {
+    authSubmitBtn.disabled = false;
+    authSubmitBtn.textContent = authMode === 'signup' ? 'Create account' : 'Log in';
+  }
+});
+
+async function signOutUser() {
+  if (!supabaseClient) return;
+  await supabaseClient.auth.signOut();
+  currentSession = null;
+  cachedHistoryItems = [];
+  updateAuthUi();
+  closeModal(historyModal);
+}
+
+logoutBtn.addEventListener('click', signOutUser);
+mobileLogoutBtn.addEventListener('click', () => {
+  mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  mobileNavDrawer.hidden = true;
+  signOutUser();
+});
+
+function renderHistoryItems(items) {
+  historyList.innerHTML = '';
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'history-empty';
+    empty.textContent = 'No saved APKs yet. Generate an Android TV app while signed in to save it here forever.';
+    historyList.appendChild(empty);
+    return;
+  }
+
+  for (const item of items) {
+    const card = document.createElement('div');
+    card.className = 'history-item';
+
+    const main = document.createElement('div');
+    main.className = 'history-item-main';
+
+    const badge = document.createElement('div');
+    badge.className = 'history-item-badge';
+    badge.textContent = (item.appName?.[0] || 'T').toUpperCase();
+
+    const info = document.createElement('div');
+    info.className = 'history-item-info';
+
+    const title = document.createElement('strong');
+    title.textContent = item.appName || 'Site2TV App';
+
+    const urlEl = document.createElement('span');
+    urlEl.className = 'history-item-url';
+    urlEl.textContent = item.url || '';
+
+    const meta = document.createElement('span');
+    meta.className = 'history-item-meta';
+    const mb = ((item.sizeBytes || 0) / (1024 * 1024)).toFixed(2);
+    const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '';
+    meta.textContent = `${mb} MB${dateStr ? ` · ${dateStr}` : ''}`;
+
+    info.append(title, urlEl, meta);
+    main.append(badge, info);
+
+    const actions = document.createElement('div');
+    actions.className = 'history-item-actions';
+
+    if (item.downloadUrl) {
+      const dl = document.createElement('a');
+      dl.className = 'btn-hist btn-hist-primary';
+      dl.href = item.downloadUrl;
+      dl.setAttribute('download', item.filename || 'Site2TV-tv.apk');
+      dl.textContent = 'Download';
+      actions.appendChild(dl);
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'btn-hist';
+      copyBtn.textContent = 'Copy link';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(item.downloadUrl);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy link';
+          }, 1500);
+        } catch {
+          copyBtn.textContent = 'Failed';
+        }
+      });
+      actions.appendChild(copyBtn);
+    }
+
+    const rebuildBtn = document.createElement('button');
+    rebuildBtn.type = 'button';
+    rebuildBtn.className = 'btn-hist';
+    rebuildBtn.textContent = 'Load';
+    rebuildBtn.title = 'Load settings into builder';
+    rebuildBtn.addEventListener('click', () => {
+      urlInput.value = item.url || '';
+      appNameInput.value = item.appName || '';
+      mouseToggle.checked = item.enableMouseCursor !== false;
+      desktopToggle.checked = item.desktopMode !== false;
+      lastInspectedUrl = item.url || '';
+      updatePreview();
+      closeModal(historyModal);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    actions.appendChild(rebuildBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-hist btn-hist-danger';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', async () => {
+      if (!currentSession?.access_token) return;
+      delBtn.disabled = true;
+      delBtn.textContent = '...';
+      try {
+        const res = await fetch(`/api/history?id=${encodeURIComponent(item.id)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${currentSession.access_token}` }
+        });
+        if (res.ok) {
+          await loadHistory(true);
+        }
+      } finally {
+        delBtn.disabled = false;
+      }
+    });
+    actions.appendChild(delBtn);
+
+    card.append(main, actions);
+    historyList.appendChild(card);
+  }
+}
+
+async function loadHistory(renderIntoModal = true) {
+  if (!currentSession?.access_token) return;
+  if (renderIntoModal) {
+    historyNotice.hidden = true;
+    historyList.innerHTML = '<div class="history-empty">Loading your saved TV apps...</div>';
+  }
+  try {
+    const res = await fetch('/api/history', {
+      headers: { Authorization: `Bearer ${currentSession.access_token}` }
+    });
+    const data = await readJsonSafe(res);
+    if (!res.ok || !data) {
+      if (renderIntoModal) {
+        historyNotice.className = 'alert alert-warn';
+        historyNotice.textContent = data?.error || 'Could not load APK history.';
+        historyNotice.hidden = false;
+        historyList.innerHTML = '';
+      }
+      return;
+    }
+    cachedHistoryItems = Array.isArray(data.items) ? data.items : [];
+    historyCountBadge.textContent = String(cachedHistoryItems.length);
+    historyCountBadge.hidden = cachedHistoryItems.length === 0;
+    if (renderIntoModal) {
+      renderHistoryItems(cachedHistoryItems);
+    }
+  } catch {
+    if (renderIntoModal) {
+      historyNotice.className = 'alert alert-error';
+      historyNotice.textContent = 'Network error while loading history.';
+      historyNotice.hidden = false;
+      historyList.innerHTML = '';
+    }
+  }
+}
+
+openHistoryBtn.addEventListener('click', () => {
+  openModal(historyModal);
+  loadHistory(true);
+});
+
+mobileHistoryBtn.addEventListener('click', () => {
+  mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  mobileNavDrawer.hidden = true;
+  openModal(historyModal);
+  loadHistory(true);
 });
 
 updatePreview();
