@@ -7,7 +7,7 @@ import { ApkBuilder, generatePackageId, sanitizeFilename } from '../src/apkBuild
 import { createApp } from '../src/index.js';
 import { deriveAppNameFromUrl, isPrivateOrLocalIp, normalizeUrl } from '../src/urlInspector.js';
 import { extractApkFromArtifactZip } from '../../api/_lib/github.mjs';
-import { extractBearerToken, getSupabaseConfig } from '../../api/_lib/supabase.mjs';
+import { buildServiceHeaders, extractBearerToken, getSupabaseConfig } from '../../api/_lib/supabase.mjs';
 
 test('normalizeUrl prepends https and rejects invalid schemes', () => {
   assert.equal(normalizeUrl('example.com').toString(), 'https://example.com/');
@@ -135,9 +135,14 @@ test('extractApkFromArtifactZip extracts stored .apk entry', () => {
   assert.deepEqual(extracted.buffer, payload);
 });
 
-test('extractBearerToken and getSupabaseConfig handle unconfigured env cleanly', () => {
+test('extractBearerToken, buildServiceHeaders, and getSupabaseConfig handle keys cleanly', () => {
   assert.equal(extractBearerToken({ headers: { authorization: 'Bearer abc123' } }), 'abc123');
   assert.equal(extractBearerToken({ headers: {} }), '');
+  const sbHeaders = buildServiceHeaders('sb_secret_test123');
+  assert.equal(sbHeaders.apikey, 'sb_secret_test123');
+  assert.equal(sbHeaders.Authorization, undefined);
+  const jwtHeaders = buildServiceHeaders('eyJhbGciOiJIUzI1NiJ9.test.sig');
+  assert.equal(jwtHeaders.Authorization, 'Bearer eyJhbGciOiJIUzI1NiJ9.test.sig');
   const cfg = getSupabaseConfig();
   assert.equal(typeof cfg.authEnabled, 'boolean');
   assert.equal(typeof cfg.storageReady, 'boolean');

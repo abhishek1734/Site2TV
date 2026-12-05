@@ -21,12 +21,22 @@ create index if not exists idx_apk_builds_user_created
 
 alter table public.apk_builds enable row level security;
 
--- Users can view and delete only their own build history
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, delete on table public.apk_builds to authenticated;
+grant all on table public.apk_builds to service_role;
+
+-- Users can view, insert, and delete only their own build history
 drop policy if exists "Users can view own apk builds" on public.apk_builds;
 create policy "Users can view own apk builds"
   on public.apk_builds
   for select
   using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert own apk builds" on public.apk_builds;
+create policy "Users can insert own apk builds"
+  on public.apk_builds
+  for insert
+  with check (auth.uid() = user_id);
 
 drop policy if exists "Users can delete own apk builds" on public.apk_builds;
 create policy "Users can delete own apk builds"

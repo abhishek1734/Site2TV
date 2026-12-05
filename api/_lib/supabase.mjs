@@ -21,6 +21,20 @@ function encodeStoragePath(storagePath) {
     .join('/');
 }
 
+export function buildServiceHeaders(serviceRoleKey, extra = {}) {
+  const key = String(serviceRoleKey || '').trim();
+  const headers = {
+    apikey: key,
+    'User-Agent': 'Site2TV-Server/1.0',
+    ...extra
+  };
+  // New sb_secret_/sb_publishable_ keys are not JWTs and must not be sent as Bearer tokens
+  if (key && !key.startsWith('sb_secret_') && !key.startsWith('sb_publishable_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 export function extractBearerToken(req) {
   const header = String(req.headers?.authorization || '');
   const match = header.match(/^Bearer\s+(.+)$/i);
@@ -53,10 +67,7 @@ export async function findExistingBuild(userId, runId) {
     select: 'id,run_id,app_name,url,filename,size_bytes,storage_path,created_at'
   });
   const res = await fetch(`${cfg.url}/rest/v1/apk_builds?${params.toString()}`, {
-    headers: {
-      apikey: cfg.serviceRoleKey,
-      Authorization: `Bearer ${cfg.serviceRoleKey}`
-    }
+    headers: buildServiceHeaders(cfg.serviceRoleKey)
   });
   if (!res.ok) return null;
   const rows = await res.json().catch(() => []);
@@ -87,12 +98,10 @@ export async function saveApkBuild({
     `${cfg.url}/storage/v1/object/${encodeURIComponent(cfg.bucket)}/${encodeStoragePath(storagePath)}`,
     {
       method: 'POST',
-      headers: {
-        apikey: cfg.serviceRoleKey,
-        Authorization: `Bearer ${cfg.serviceRoleKey}`,
+      headers: buildServiceHeaders(cfg.serviceRoleKey, {
         'Content-Type': 'application/vnd.android.package-archive',
         'x-upsert': 'true'
-      },
+      }),
       body: apkBuffer
     }
   );
@@ -104,12 +113,10 @@ export async function saveApkBuild({
 
   const insertRes = await fetch(`${cfg.url}/rest/v1/apk_builds`, {
     method: 'POST',
-    headers: {
-      apikey: cfg.serviceRoleKey,
-      Authorization: `Bearer ${cfg.serviceRoleKey}`,
+    headers: buildServiceHeaders(cfg.serviceRoleKey, {
       'Content-Type': 'application/json',
       Prefer: 'return=representation,resolution=ignore-duplicates'
-    },
+    }),
     body: JSON.stringify({
       user_id: userId,
       run_id: String(runId),
@@ -138,11 +145,9 @@ export async function createSignedDownloadUrls(paths, expiresIn = 3600) {
 
   const res = await fetch(`${cfg.url}/storage/v1/object/sign/${encodeURIComponent(cfg.bucket)}`, {
     method: 'POST',
-    headers: {
-      apikey: cfg.serviceRoleKey,
-      Authorization: `Bearer ${cfg.serviceRoleKey}`,
+    headers: buildServiceHeaders(cfg.serviceRoleKey, {
       'Content-Type': 'application/json'
-    },
+    }),
     body: JSON.stringify({ expiresIn, paths })
   });
 
@@ -162,7 +167,7 @@ export async function createSignedDownloadUrls(paths, expiresIn = 3600) {
   return map;
 }
 
-export async function listUserApkBuilds(userId) {
+export async function listUserApkBuilds(userId, userToken = '') {
   const cfg = getSupabaseConfig();
   if (!cfg.storageReady) {
     throw new Error('Supabase storage is not configured.');
@@ -175,14 +180,23 @@ export async function listUserApkBuilds(userId) {
     select: 'id,run_id,app_name,url,filename,size_bytes,storage_path,enable_mouse_cursor,desktop_mode,created_at'
   });
 
-  const res = await fetch(`${cfg.url}/rest/v1/apk_builds?${params.toString()}`, {
-    headers: {
-      apikey: cfg.serviceRoleKey,
-      Authorization: `Bearer ${cfg.serviceRoleKey}`
-    }
+  let res = await fetch(`${cfg.url}/rest/v1/apk_builds?${params.toString()}`, {
+    headers: buildServiceHeaders(cfg.serviceRoleKey)
   });
+
+  // Fallback to authenticated user's own JWT (governed by RLS) if service key fails
+  if (!res.ok && (res.status === 401 || res.status === 403) && userToken && cfg.anonKey) {
+    res = await fetch(`${cfg.url}/rest/v1/apk_builds?${params.toString()}`, {
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${userToken}`
+      }
+    });
+  }
+
   if (!res.ok) {
-    throw new Error(`Failed to load build history (HTTP ${res.status}).`);
+    const detail = await res.text().catch(() => '');
+    throw new Error(`Failed to load build history (HTTP ${res.status})${detail ? `: ${detail.slice(0, 140)}` : '.'}`);
   }
 
   const rows = await res.json();
@@ -215,10 +229,7 @@ export async function deleteUserApkBuild(userId, buildId) {
     select: 'id,storage_path'
   });
   const lookupRes = await fetch(`${cfg.url}/rest/v1/apk_builds?${lookupParams.toString()}`, {
-    headers: {
-      apikey: cfg.serviceRoleKey,
-      Authorization: `Bearer ${cfg.serviceRoleKey}`
-    }
+    headers: buildServiceHeaders(cfg.serviceRoleKey)
   });
   if (!lookupRes.ok) {
     throw new Error(`Failed to find build record (HTTP ${lookupRes.status}).`);
@@ -232,10 +243,7 @@ export async function deleteUserApkBuild(userId, buildId) {
       `${cfg.url}/storage/v1/object/${encodeURIComponent(cfg.bucket)}/${encodeStoragePath(storagePath)}`,
       {
         method: 'DELETE',
-        headers: {
-          apikey: cfg.serviceRoleKey,
-          Authorization: `Bearer ${cfg.serviceRoleKey}`
-        }
+        headers: buildServiceHeaders(cfg.serviceRoleKey)
       }
     ).catch(() => {});
   }
@@ -246,10 +254,7 @@ export async function deleteUserApkBuild(userId, buildId) {
   });
   const delRes = await fetch(`${cfg.url}/rest/v1/apk_builds?${delParams.toString()}`, {
     method: 'DELETE',
-    headers: {
-      apikey: cfg.serviceRoleKey,
-      Authorization: `Bearer ${cfg.serviceRoleKey}`
-    }
+    headers: buildServiceHeaders(cfg.serviceRoleKey)
   });
   return delRes.ok;
 }

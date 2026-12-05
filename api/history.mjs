@@ -1,5 +1,6 @@
 import {
   deleteUserApkBuild,
+  extractBearerToken,
   getSupabaseConfig,
   getUserFromRequest,
   listUserApkBuilds
@@ -15,10 +16,11 @@ export default async function handler(req, res) {
   if (!user) {
     return res.status(401).json({ error: 'Please log in to view your APK history.' });
   }
+  const userToken = extractBearerToken(req);
 
   if (req.method === 'GET') {
     try {
-      const items = await listUserApkBuilds(user.id);
+      const items = await listUserApkBuilds(user.id, userToken);
       return res.status(200).json({ items });
     } catch (err) {
       return res.status(502).json({ error: err.message || 'Could not load history.' });
