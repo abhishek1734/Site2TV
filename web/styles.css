@@ -84,30 +84,20 @@ body {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   text-decoration: none;
   color: var(--text-primary);
   flex-shrink: 0;
 }
 
-.brand-badge {
-  width: 36px;
+.brand-logo {
+  display: block;
   height: 36px;
-  border-radius: 10px;
-  background: var(--primary);
-  color: #FFFFFF;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.02em;
+  width: auto;
+  object-fit: contain;
 }
 
-.brand-name {
-  font-weight: 700;
-  font-size: 19px;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
+.brand-logo-footer {
+  height: 32px;
 }
 
 .header-divider {
@@ -1391,6 +1381,10 @@ body {
 
   .header-inner {
     min-height: 68px;
+  }
+
+  .brand-logo {
+    height: 30px;
   }
 
   .header-right {
