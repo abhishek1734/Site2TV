@@ -1,0 +1,16 @@
+services:
+  site2tv:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - KEYSTORE_PATH=/data/site2tv-release.jks
+      - KEYSTORE_PASS=site2tv-change-me
+      - BUILD_TTL_MINUTES=60
+    volumes:
+      - site2tv_data:/data
+    restart: unless-stopped
+
+volumes:
+  site2tv_data:

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Site2TV — Turn Any Website Into an Android TV App</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">TV</div>
+      <div>
+        <span class="brand-name">Site2TV</span>
+        <span class="brand-tag">Free Web-to-Android TV Generator</span>
+      </div>
+    </div>
+    <div id="toolchainPill" class="status-pill status-checking">Checking builder...</div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Turn any website link into an <span>Android TV app</span>.</h1>
+      <p class="subtitle">
+        Paste or drop any URL below to generate a standalone sideloadable Android TV <code>.apk</code>
+        with TV home screen banner, fullscreen video, and D-pad virtual mouse support.
+      </p>
+    </section>
+
+    <div class="grid">
+      <section class="card builder-card">
+        <form id="buildForm" novalidate>
+          <label class="field-label" for="urlInput">Website Link</label>
+          <div id="dropZone" class="url-row">
+            <input
+              id="urlInput"
+              type="url"
+              placeholder="Paste or drop a link (e.g. https://jellyfin.org or http://192.168.1.50:8096)"
+              autocomplete="off"
+              required
+            />
+            <button type="button" id="inspectBtn" class="btn-secondary">Detect</button>
+          </div>
+          <p id="inspectHint" class="hint">Tip: You can drag and drop a link directly from your browser address bar.</p>
+
+          <div class="two-col">
+            <div>
+              <label class="field-label" for="appNameInput">TV App Name</label>
+              <input id="appNameInput" type="text" maxlength="32" placeholder="My Web TV" />
+            </div>
+            <div>
+              <label class="field-label" for="iconFileInput">App Icon (Optional)</label>
+              <div class="icon-upload-row">
+                <input id="iconFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+                <button type="button" id="chooseIconBtn" class="btn-secondary full-width">Upload Custom Icon</button>
+                <button type="button" id="resetIconBtn" class="btn-ghost" hidden>Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toggles">
+            <label class="toggle-item">
+              <input id="mouseToggle" type="checkbox" checked />
+              <div>
+                <strong>Remote Virtual Mouse Cursor</strong>
+                <span>Move an on-screen pointer with TV D-pad arrows (press Menu on remote to toggle).</span>
+              </div>
+            </label>
+            <label class="toggle-item">
+              <input id="desktopToggle" type="checkbox" checked />
+              <div>
+                <strong>Desktop Browser Mode</strong>
+                <span>Loads full desktop layouts instead of cramped mobile pages.</span>
+              </div>
+            </label>
+          </div>
+
+          <button type="submit" id="buildBtn" class="btn-primary">
+            Generate Android TV APK
+          </button>
+
+          <div id="errorBanner" class="alert alert-error" hidden></div>
+          <div id="toolchainNotice" class="alert alert-warn" hidden></div>
+        </form>
+      </section>
+
+      <aside class="card preview-card">
+        <div class="preview-header">
+          <span class="preview-label">Android TV Home Preview</span>
+          <span class="preview-res">320 × 180 Banner</span>
+        </div>
+
+        <div class="tv-frame">
+          <div class="tv-screen">
+            <div class="tv-clock">20:45</div>
+            <div class="tv-row-title">Apps</div>
+            <div class="tv-tiles">
+              <div class="tv-tile active">
+                <div class="tv-tile-icon" id="previewIconWrap">
+                  <span id="previewInitial">T</span>
+                  <img id="previewIconImg" alt="App icon preview" hidden />
+                </div>
+                <div class="tv-tile-text">
+                  <div class="tv-tile-name" id="previewName">My Web TV</div>
+                  <div class="tv-tile-sub">Web App for TV</div>
+                </div>
+              </div>
+              <div class="tv-tile ghost"></div>
+              <div class="tv-tile ghost"></div>
+            </div>
+          </div>
+          <div class="tv-stand"></div>
+        </div>
+
+        <div id="resultBox" class="result-box" hidden>
+          <div class="result-header">
+            <span class="badge-ready">APK Ready</span>
+            <span id="resultSize" class="meta-text"></span>
+          </div>
+          <p class="result-pkg" id="resultPackage"></p>
+
+          <a id="downloadApkLink" class="btn-primary download-btn" href="#" download>
+            Download APK
+          </a>
+
+          <div class="tv-code-box">
+            <div class="tv-code-label">Install straight on your TV using Downloader app</div>
+            <div class="tv-code-row">
+              <code id="shortUrlText"></code>
+              <button type="button" id="copyUrlBtn" class="btn-secondary">Copy</button>
+            </div>
+            <div class="tv-code-hint">
+              Short code: <strong id="shortCodeText"></strong> (valid for 60 minutes)
+            </div>
+          </div>
+        </div>
+
+        <div class="steps-box">
+          <h3>How to install on Android TV / Google TV</h3>
+          <ol>
+            <li>On your TV, enable <strong>Install unknown apps</strong> (Settings → Apps → Security).</li>
+            <li>Install via USB / <em>Send Files to TV</em>, or open the free <strong>Downloader</strong> app on your TV and enter the link above.</li>
+            <li>Launch from your TV home screen. Press <strong>Menu</strong> on your remote anytime to switch between Virtual Mouse and D-pad mode.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

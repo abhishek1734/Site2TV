@@ -1,0 +1,25 @@
+# Node & dependencies
+node_modules/
+server/node_modules/
+
+# Runtime / generated build artifacts
+server/work/
+server/template/*.apk
+
+# Android / Gradle build outputs
+android-template/.gradle/
+android-template/build/
+android-template/app/build/
+android-template/local.properties
+
+# Keystores & env files
+*.jks
+*.keystore
+.env
+.env.*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
