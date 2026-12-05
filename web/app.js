@@ -1,5 +1,6 @@
 const urlInput = document.getElementById('urlInput');
 const dropZone = document.getElementById('dropZone');
+const clearUrlBtn = document.getElementById('clearUrlBtn');
 const inspectBtn = document.getElementById('inspectBtn');
 const inspectSpinner = document.getElementById('inspectSpinner');
 const inspectBtnText = document.getElementById('inspectBtnText');
@@ -43,6 +44,7 @@ const resultSize = document.getElementById('resultSize');
 const savedHistoryBadge = document.getElementById('savedHistoryBadge');
 const resultPackage = document.getElementById('resultPackage');
 const downloadApkLink = document.getElementById('downloadApkLink');
+const clearResultBtn = document.getElementById('clearResultBtn');
 const shortUrlText = document.getElementById('shortUrlText');
 const shortCodeText = document.getElementById('shortCodeText');
 const copyUrlBtn = document.getElementById('copyUrlBtn');
@@ -72,6 +74,9 @@ const historyModal = document.getElementById('historyModal');
 const historyUserEmail = document.getElementById('historyUserEmail');
 const historyNotice = document.getElementById('historyNotice');
 const historyList = document.getElementById('historyList');
+const toastStack = document.getElementById('toastStack');
+
+const OAUTH_PENDING_KEY = 'site2tv_oauth_pending';
 
 let currentIconDataUrl = null;
 let currentIconFileName = '';
@@ -83,8 +88,98 @@ let authEnabled = false;
 let historyEnabled = false;
 let supabaseClient = null;
 let currentSession = null;
+let knownUserId = null;
+let authActionInFlight = false;
 let authMode = 'signin';
 let cachedHistoryItems = [];
+
+function showToast(message, type = 'info', duration = 3800) {
+  if (!toastStack || !message) return;
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+
+  const icon = document.createElement('span');
+  icon.className = 'toast-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  if (type === 'success') {
+    icon.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>';
+  } else if (type === 'error') {
+    icon.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>';
+  } else {
+    icon.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>';
+  }
+
+  const body = document.createElement('span');
+  body.className = 'toast-body';
+  body.textContent = message;
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'toast-close';
+  closeBtn.setAttribute('aria-label', 'Dismiss notification');
+  closeBtn.innerHTML = '&times;';
+
+  let dismissed = false;
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    toast.classList.add('toast-leaving');
+    setTimeout(() => toast.remove(), 190);
+  };
+
+  closeBtn.addEventListener('click', dismiss);
+  toast.append(icon, body, closeBtn);
+  toastStack.appendChild(toast);
+
+  if (duration > 0) {
+    setTimeout(dismiss, duration);
+  }
+}
+
+function updateClearUrlVisibility() {
+  if (!clearUrlBtn) return;
+  clearUrlBtn.hidden = urlInput.value.length === 0;
+}
+
+function resetBuilderFields({ notify = true } = {}) {
+  urlInput.value = '';
+  appNameInput.value = '';
+  appNameInput.dataset.autofilled = '1';
+
+  currentIconDataUrl = null;
+  currentIconFileName = '';
+  iconFileInput.value = '';
+  resetIconBtn.dataset.autofilled = '0';
+
+  lastInspectedUrl = '';
+  inspectHint.hidden = true;
+  inspectHint.textContent = '';
+  showError('');
+
+  mouseToggle.checked = true;
+  desktopToggle.checked = true;
+
+  resultBox.hidden = true;
+  savedHistoryBadge.hidden = true;
+  resultSize.textContent = '';
+  resultPackage.textContent = '';
+  downloadApkLink.setAttribute('href', '#');
+  downloadApkLink.removeAttribute('download');
+  shortUrlText.textContent = '';
+  shortCodeText.textContent = '';
+
+  updatePreview();
+  updateClearUrlVisibility();
+  urlInput.focus();
+
+  if (notify) {
+    showToast('Link cleared and fields reset.', 'info');
+  }
+}
 
 function updatePreview() {
   const name = appNameInput.value.trim() || 'My Web TV';
@@ -212,6 +307,7 @@ async function inspectUrl() {
 
     urlInput.value = data.url;
     lastInspectedUrl = data.url;
+    updateClearUrlVisibility();
 
     if (!appNameInput.value.trim() || appNameInput.dataset.autofilled === '1') {
       appNameInput.value = data.appName;
@@ -256,8 +352,22 @@ appNameInput.addEventListener('input', () => {
   updatePreview();
 });
 
+urlInput.addEventListener('input', updateClearUrlVisibility);
+
 urlInput.addEventListener('paste', () => {
-  setTimeout(inspectUrl, 60);
+  setTimeout(() => {
+    updateClearUrlVisibility();
+    inspectUrl();
+  }, 60);
+});
+
+clearUrlBtn.addEventListener('click', () => {
+  resetBuilderFields({ notify: true });
+});
+
+clearResultBtn.addEventListener('click', () => {
+  resetBuilderFields({ notify: true });
+  dropZone.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
 urlInput.addEventListener('blur', () => {
@@ -290,6 +400,7 @@ dropZone.addEventListener('drop', (e) => {
   if (firstLine) {
     urlInput.value = firstLine.trim();
     lastInspectedUrl = '';
+    updateClearUrlVisibility();
     inspectUrl();
   }
 });
@@ -606,19 +717,41 @@ async function initAuth(healthData) {
       }
     });
 
+    let oauthPending = false;
+    try {
+      oauthPending = sessionStorage.getItem(OAUTH_PENDING_KEY) === '1';
+      sessionStorage.removeItem(OAUTH_PENDING_KEY);
+    } catch {
+      oauthPending = false;
+    }
+
     const { data } = await supabaseClient.auth.getSession();
     currentSession = data?.session || null;
+    knownUserId = currentSession?.user?.id || null;
     updateAuthUi();
     if (currentSession) {
+      if (oauthPending) {
+        showToast(`Signed in as ${currentSession.user?.email || 'your account'}`, 'success');
+      }
       loadHistory(false);
     }
 
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      const prevUserId = knownUserId;
       currentSession = session || null;
+      knownUserId = currentSession?.user?.id || null;
       updateAuthUi();
       if (currentSession) {
         closeModal(authModal);
         loadHistory(false);
+        if (event === 'SIGNED_IN' && !prevUserId && !authActionInFlight) {
+          try {
+            sessionStorage.removeItem(OAUTH_PENDING_KEY);
+          } catch {
+            // ignore storage failures
+          }
+          showToast(`Signed in as ${currentSession.user?.email || 'your account'}`, 'success');
+        }
       } else {
         cachedHistoryItems = [];
       }
@@ -644,14 +777,31 @@ mobileAuthBtn.addEventListener('click', () => {
 googleAuthBtn.addEventListener('click', async () => {
   if (!supabaseClient) return;
   showAuthMessage('');
-  const { error } = await supabaseClient.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: window.location.origin
+  googleAuthBtn.disabled = true;
+  try {
+    try {
+      sessionStorage.setItem(OAUTH_PENDING_KEY, '1');
+    } catch {
+      // ignore storage failures
     }
-  });
-  if (error) {
-    showAuthMessage(error.message || 'Could not start Google sign in.');
+    showToast('Redirecting to Google sign-in...', 'info', 2500);
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin
+      }
+    });
+    if (error) {
+      try {
+        sessionStorage.removeItem(OAUTH_PENDING_KEY);
+      } catch {
+        // ignore
+      }
+      showAuthMessage(error.message || 'Could not start Google sign in.');
+      showToast(error.message || 'Could not start Google sign in.', 'error');
+    }
+  } finally {
+    googleAuthBtn.disabled = false;
   }
 });
 
@@ -669,31 +819,40 @@ authForm.addEventListener('submit', async (e) => {
 
   authSubmitBtn.disabled = true;
   authSubmitBtn.textContent = authMode === 'signup' ? 'Creating account...' : 'Signing in...';
+  authActionInFlight = true;
   try {
     if (authMode === 'signup') {
       const { data, error } = await supabaseClient.auth.signUp({ email, password });
       if (error) {
         showAuthMessage(error.message || 'Sign up failed.');
+        showToast(error.message || 'Sign up failed.', 'error');
         return;
       }
       if (data?.session) {
         currentSession = data.session;
+        knownUserId = data.session.user?.id || null;
         updateAuthUi();
         closeModal(authModal);
+        showToast(`Account created! Welcome, ${data.session.user?.email || email}.`, 'success');
       } else {
         showAuthMessage('Account created! Check your email to confirm your address, then log in.', 'success');
+        showToast('Account created! Check your email to confirm your address.', 'info', 5000);
       }
     } else {
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) {
         showAuthMessage(error.message || 'Invalid email or password.');
+        showToast(error.message || 'Invalid email or password.', 'error');
         return;
       }
       currentSession = data?.session || null;
+      knownUserId = currentSession?.user?.id || null;
       updateAuthUi();
       closeModal(authModal);
+      showToast(`Signed in as ${data?.user?.email || email}`, 'success');
     }
   } finally {
+    authActionInFlight = false;
     authSubmitBtn.disabled = false;
     authSubmitBtn.textContent = authMode === 'signup' ? 'Create account' : 'Log in';
   }
@@ -701,11 +860,26 @@ authForm.addEventListener('submit', async (e) => {
 
 async function signOutUser() {
   if (!supabaseClient) return;
-  await supabaseClient.auth.signOut();
-  currentSession = null;
-  cachedHistoryItems = [];
-  updateAuthUi();
-  closeModal(historyModal);
+  authActionInFlight = true;
+  logoutBtn.disabled = true;
+  mobileLogoutBtn.disabled = true;
+  try {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) {
+      showToast(error.message || 'Could not log out.', 'error');
+      return;
+    }
+    currentSession = null;
+    knownUserId = null;
+    cachedHistoryItems = [];
+    updateAuthUi();
+    closeModal(historyModal);
+    showToast('You have been logged out.', 'info');
+  } finally {
+    authActionInFlight = false;
+    logoutBtn.disabled = false;
+    mobileLogoutBtn.disabled = false;
+  }
 }
 
 logoutBtn.addEventListener('click', signOutUser);
@@ -795,8 +969,10 @@ function renderHistoryItems(items) {
       mouseToggle.checked = item.enableMouseCursor !== false;
       desktopToggle.checked = item.desktopMode !== false;
       lastInspectedUrl = item.url || '';
+      updateClearUrlVisibility();
       updatePreview();
       closeModal(historyModal);
+      showToast(`Loaded "${item.appName || 'App'}" into builder.`, 'info');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     actions.appendChild(rebuildBtn);
@@ -877,4 +1053,5 @@ mobileHistoryBtn.addEventListener('click', () => {
 });
 
 updatePreview();
+updateClearUrlVisibility();
 checkHealth();

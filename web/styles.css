@@ -432,6 +432,14 @@ body {
   border-style: dashed;
 }
 
+.url-input-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .url-icon {
   display: inline-flex;
   color: var(--text-secondary);
@@ -453,6 +461,39 @@ body {
 
 .url-bar input[type="url"]::placeholder {
   color: #8A93A6;
+}
+
+.btn-clear-url {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition), color var(--transition), transform var(--transition);
+}
+
+.btn-clear-url[hidden] {
+  display: none;
+}
+
+.btn-clear-url:hover {
+  background: rgba(16, 19, 34, 0.08);
+  color: var(--text-primary);
+}
+
+.btn-clear-url:active {
+  transform: scale(0.94);
+}
+
+.btn-clear-url:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .btn-detect {
@@ -1230,7 +1271,15 @@ body {
   gap: 14px;
 }
 
+.result-btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .btn-download-apk {
+  flex: 1;
+  min-width: 180px;
   height: 48px;
   padding: 0 20px;
   border-radius: var(--radius-control);
@@ -1248,6 +1297,28 @@ body {
 
 .btn-download-apk:hover {
   filter: brightness(0.94);
+}
+
+.btn-clear-result {
+  height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.btn-clear-result:hover {
+  background: var(--bg-input);
+  border-color: #CBD5E1;
 }
 
 .tv-code-box {
@@ -2109,9 +2180,18 @@ body {
     display: none;
   }
 
+  .btn-clear-url {
+    width: 40px;
+    height: 40px;
+  }
+
   .btn-detect {
     width: 100%;
     height: 44px;
+  }
+
+  .btn-clear-result {
+    width: 100%;
   }
 
   .customization-grid,
@@ -2223,6 +2303,112 @@ body {
   .timeline-icon svg {
     width: 22px;
     height: 22px;
+  }
+
+  .toast-stack {
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+    max-width: none;
+  }
+}
+
+/* Micro-feedback Toast Notifications */
+.toast-stack {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #101322;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 32px rgba(16, 19, 34, 0.22);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  animation: toastIn 200ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+.toast.toast-leaving {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.toast-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toast-success .toast-icon {
+  background: rgba(22, 163, 74, 0.2);
+  color: #4ADE80;
+}
+
+.toast-info .toast-icon {
+  background: rgba(20, 84, 255, 0.24);
+  color: #93C5FD;
+}
+
+.toast-error .toast-icon {
+  background: rgba(239, 68, 68, 0.22);
+  color: #FCA5A5;
+}
+
+.toast-body {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.toast-close {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.toast-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
