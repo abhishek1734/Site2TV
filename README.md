@@ -2,7 +2,7 @@
 
 Turn any website link into a standalone, sideloadable **Android TV `.apk`** with a TV home-screen banner, fullscreen HTML5 video, and remote-friendly navigation.
 
-**Live App:** https://site2-tv.vercel.app
+**Live App:** https://site2tv.vercel.app
 
 ## Features
 
