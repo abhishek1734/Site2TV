@@ -31,6 +31,7 @@ FROM node:20-bookworm-slim
 ENV ANDROID_BUILD_TOOLS=/opt/android-build-tools
 ENV PATH="${PATH}:${ANDROID_BUILD_TOOLS}"
 ENV PORT=3000
+ENV JAVA_TOOL_OPTIONS="-Xmx160m -XX:+UseSerialGC"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     openjdk-17-jre-headless \
@@ -54,6 +55,10 @@ RUN cd server && npm ci --omit=dev
 COPY server/ ./server/
 COPY web/ ./web/
 COPY --from=android-builder /build/android-template/app/build/outputs/apk/release/app-release-unsigned.apk ./server/template/template.apk
+
+# Pre-decode template.apk at build time so runtime never needs to spawn apktool d
+RUN apktool d -f -s /app/server/template/template.apk -o /app/server/work/decoded-template \
+    && node -e "const fs=require('fs'); const s=fs.statSync('/app/server/template/template.apk'); fs.writeFileSync('/app/server/work/decoded-meta.json', JSON.stringify({signature: s.size + ':' + s.mtimeMs}));"
 
 WORKDIR /app/server
 EXPOSE 3000

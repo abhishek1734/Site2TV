@@ -57,6 +57,15 @@ function showError(msg) {
   errorBanner.hidden = false;
 }
 
+async function readJsonSafe(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 async function checkHealth() {
   try {
     const res = await fetch('/api/health');
@@ -99,9 +108,9 @@ async function inspectUrl() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: raw })
     });
-    const data = await res.json();
-    if (!res.ok) {
-      showError(data.error || 'Could not inspect URL.');
+    const data = await readJsonSafe(res);
+    if (!res.ok || !data) {
+      showError(data?.error || `Server returned HTTP ${res.status} while inspecting URL.`);
       return;
     }
     urlInput.value = data.url;
@@ -216,9 +225,9 @@ buildForm.addEventListener('submit', async (e) => {
         desktopMode: desktopToggle.checked
       })
     });
-    const data = await res.json();
-    if (!res.ok) {
-      showError(data.error || 'APK generation failed.');
+    const data = await readJsonSafe(res);
+    if (!res.ok || !data) {
+      showError(data?.error || `Server returned HTTP ${res.status}. Please retry in a few seconds.`);
       return;
     }
 

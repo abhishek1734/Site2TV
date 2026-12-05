@@ -7,6 +7,9 @@ import sharp from 'sharp';
 
 const execFileAsync = promisify(execFile);
 
+sharp.cache(false);
+sharp.concurrency(1);
+
 const ICON_SIZES = [
   { folder: 'mipmap-mdpi', size: 48 },
   { folder: 'mipmap-hdpi', size: 72 },
@@ -75,6 +78,7 @@ export class ApkBuilder {
     this.ttlMs = (options.ttlMinutes || 60) * 60 * 1000;
     this.builds = new Map();
     this.decodeLock = null;
+    this.buildQueue = Promise.resolve();
   }
 
   async init() {
@@ -256,7 +260,13 @@ export class ApkBuilder {
     return crypto.randomBytes(3).toString('hex');
   }
 
-  async buildApk({ url, appName, iconDataUrl, enableMouseCursor, desktopMode }) {
+  async buildApk(params) {
+    const run = this.buildQueue.then(() => this.runBuildJob(params));
+    this.buildQueue = run.catch(() => {});
+    return run;
+  }
+
+  async runBuildJob({ url, appName, iconDataUrl, enableMouseCursor, desktopMode }) {
     const status = await this.checkToolchain();
     if (!status.ready) {
       const missing = [];
@@ -270,7 +280,9 @@ export class ApkBuilder {
       throw err;
     }
 
-    await Promise.all([this.ensureKeystore(), this.ensureDecodedTemplate()]);
+    // Run sequentially to keep peak memory low on 512 MB containers
+    await this.ensureKeystore();
+    await this.ensureDecodedTemplate();
 
     const code = this.allocateShortCode();
     const jobDir = path.join(this.workDir, `job-${code}-${Date.now()}`);
@@ -330,6 +342,8 @@ export class ApkBuilder {
       await execFileAsync(
         'apksigner',
         [
+          '-JXmx128m',
+          '-JXX:+UseSerialGC',
           'sign',
           '--ks',
           this.keystorePath,
