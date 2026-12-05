@@ -1026,42 +1026,125 @@ body {
   font-size: 13px;
 }
 
-/* TV Preview & Install Guide */
+/* Live Android TV Preview & Install Guide */
+.features-section {
+  padding: 80px 0;
+  background: #FFFFFF;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.features-container {
+  max-width: 1200px;
+}
+
+.features-head {
+  text-align: center;
+  max-width: 780px;
+  margin: 0 auto 48px;
+}
+
+.features-head h2 {
+  margin: 0 0 16px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #101828;
+}
+
+.features-head p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #667085;
+}
+
 .preview-install-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 48fr 52fr;
   gap: 24px;
   align-items: stretch;
 }
 
-.card-light {
+.feature-card {
   padding: 28px;
-  background: var(--bg-page);
-  border: 1px solid var(--border);
+  background: #F8F9FB;
+  border: 1px solid #E2E5EB;
   border-radius: 20px;
+  display: flex;
+  flex-direction: column;
 }
 
-.panel-header {
+.feature-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 20px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
+  margin-bottom: 28px;
 }
 
-.panel-badge {
-  font-size: 12px;
+.feature-card-header h3 {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: #101828;
+}
+
+.install-card-header h3 {
+  white-space: nowrap;
+}
+
+.banner-badge {
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--primary);
-  background: var(--accent-bg);
-  padding: 4px 10px;
+  background: #E8F0FF;
+  padding: 6px 12px;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.platform-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.platform-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #EFF3FA;
+  border: 1px solid #DFE6F2;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #101828;
+  white-space: nowrap;
+}
+
+.platform-pill svg {
+  flex-shrink: 0;
+}
+
+.tv-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
 }
 
 .tv-hardware {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1069,26 +1152,26 @@ body {
 
 .tv-bezel {
   width: 100%;
-  padding: 10px;
-  border-radius: 16px;
-  background: #101322;
-  box-shadow: 0 18px 40px rgba(16, 19, 34, 0.14);
+  padding: 12px;
+  border-radius: 18px;
+  background: #0A1122;
+  border: 1px solid #1E293B;
 }
 
 .tv-screen {
   border-radius: 10px;
-  padding: 16px 18px 20px;
-  background: linear-gradient(155deg, #0E172B 0%, #090E1A 100%);
+  padding: 18px 20px 24px;
+  background: linear-gradient(155deg, #0D162B 0%, #070D1A 100%);
   color: #F8FAFC;
 }
 
 .tv-top-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   font-size: 12px;
   color: #94A3B8;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .tv-nav-active {
@@ -1104,12 +1187,12 @@ body {
   font-size: 12px;
   font-weight: 600;
   color: #CBD5E1;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .tv-tiles {
   display: grid;
-  grid-template-columns: 1.65fr 0.75fr 0.75fr;
+  grid-template-columns: 1.75fr 0.72fr 0.72fr;
   gap: 10px;
 }
 
@@ -1120,8 +1203,8 @@ body {
 }
 
 .tv-tile.active {
-  background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #1454FF 100%);
-  border: 2px solid #93C5FD;
+  background: linear-gradient(135deg, #0E172A 0%, #162A56 58%, #1454FF 100%);
+  border: 1.5px solid #8BB9FF;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1130,14 +1213,14 @@ body {
 
 .tv-tile.ghost {
   background: rgba(148, 163, 184, 0.14);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.1);
 }
 
 .tv-tile-icon {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: #0B1220;
+  background: #0A1120;
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -1158,7 +1241,7 @@ body {
 }
 
 .tv-tile-name {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #FFFFFF;
   white-space: nowrap;
@@ -1167,72 +1250,180 @@ body {
 }
 
 .tv-tile-sub {
-  font-size: 10px;
+  font-size: 10.5px;
   color: #BFDBFE;
 }
 
 .tv-neck {
-  width: 54px;
-  height: 12px;
-  background: #CBD5E1;
+  width: 36px;
+  height: 14px;
+  background: #D0D7E2;
 }
 
 .tv-base {
-  width: 140px;
+  width: 124px;
   height: 6px;
   border-radius: 999px;
-  background: #94A3B8;
+  background: #B8C2D1;
 }
 
-.install-steps {
+.tv-shadow {
+  width: 68%;
+  height: 12px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(16, 24, 40, 0.16) 0%, rgba(16, 24, 40, 0) 72%);
+}
+
+/* 3-Step Vertical Timeline */
+.install-timeline {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
 }
 
-.install-steps li {
+.timeline-step {
+  position: relative;
   display: flex;
-  gap: 14px;
   align-items: flex-start;
 }
 
-.install-step-idx {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--accent-bg);
+.timeline-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 30px;
+  width: 2px;
+  height: calc(100% + 32px);
+  background: #DCE7FA;
+  z-index: 0;
+}
+
+.timeline-num {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  margin-top: 12px;
+  margin-right: 16px;
+  border-radius: 50%;
+  background: #E8F0FF;
   color: var(--primary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  margin-top: 2px;
 }
 
-.install-steps strong {
-  display: block;
-  font-size: 14px;
+.timeline-icon {
+  width: 60px;
+  height: 60px;
+  margin-right: 20px;
+  border-radius: 14px;
+  background: #EDF3FF;
+  border: 1px solid #DCE7FA;
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.timeline-copy {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.timeline-copy h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 3px;
+  line-height: 1.35;
+  color: #101828;
 }
 
-.install-steps p {
+.timeline-copy p {
   margin: 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.55;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #667085;
 }
 
-.install-steps code {
-  background: #FFFFFF;
-  border: 1px solid var(--border);
-  padding: 1px 5px;
+.timeline-copy code {
+  background: #EAEFF7;
+  border: 1px solid #DCE3EF;
+  padding: 1px 6px;
   border-radius: 5px;
-  color: var(--text-primary);
+  color: #101828;
+  font-size: 12.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Dark mode compatibility for #features */
+[data-theme="dark"] .features-section,
+.dark .features-section {
+  background: #0B1120;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+[data-theme="dark"] .features-head h2,
+.dark .features-head h2,
+[data-theme="dark"] .feature-card-header h3,
+.dark .feature-card-header h3,
+[data-theme="dark"] .timeline-copy h4,
+.dark .timeline-copy h4 {
+  color: #F8FAFC;
+}
+
+[data-theme="dark"] .features-head p,
+.dark .features-head p,
+[data-theme="dark"] .timeline-copy p,
+.dark .timeline-copy p {
+  color: #94A3B8;
+}
+
+[data-theme="dark"] .feature-card,
+.dark .feature-card {
+  background: #11192C;
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+[data-theme="dark"] .banner-badge,
+.dark .banner-badge,
+[data-theme="dark"] .timeline-num,
+.dark .timeline-num {
+  background: rgba(20, 84, 255, 0.2);
+  color: #60A5FA;
+}
+
+[data-theme="dark"] .platform-pill,
+.dark .platform-pill {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .timeline-icon,
+.dark .timeline-icon {
+  background: rgba(20, 84, 255, 0.16);
+  border-color: rgba(59, 130, 246, 0.28);
+  color: #60A5FA;
+}
+
+[data-theme="dark"] .timeline-step:not(:last-child)::before,
+.dark .timeline-step:not(:last-child)::before {
+  background: rgba(59, 130, 246, 0.3);
+}
+
+[data-theme="dark"] .timeline-copy code,
+.dark .timeline-copy code {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #F8FAFC;
 }
 
 /* FAQ Accordion */
@@ -1355,6 +1546,21 @@ body {
   color: var(--text-secondary);
 }
 
+/* Narrow Desktop / Landscape Tablet */
+@media (max-width: 1080px) {
+  .install-card-header {
+    flex-wrap: wrap;
+  }
+
+  .install-card-header h3 {
+    white-space: normal;
+  }
+
+  .platform-badges {
+    flex-wrap: wrap;
+  }
+}
+
 /* Tablet Breakpoint */
 @media (max-width: 980px) {
   .container {
@@ -1377,6 +1583,22 @@ body {
 
   .preview-install-grid {
     grid-template-columns: 1fr;
+  }
+
+  .feature-card {
+    padding: 22px;
+  }
+
+  .install-card-header {
+    flex-wrap: wrap;
+  }
+
+  .install-card-header h3 {
+    white-space: normal;
+  }
+
+  .platform-badges {
+    flex-wrap: wrap;
   }
 }
 
@@ -1475,12 +1697,87 @@ body {
     font-size: 26px;
   }
 
-  .tv-tiles {
-    grid-template-columns: 1fr;
+  .features-section {
+    padding: 56px 0;
   }
 
-  .tv-tile.ghost {
-    display: none;
+  .features-head {
+    margin-bottom: 32px;
+  }
+
+  .features-head h2 {
+    font-size: 26px;
+  }
+
+  .feature-card {
+    padding: 18px;
+  }
+
+  .feature-card-header {
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .platform-badges {
+    justify-content: flex-start;
+  }
+
+  .tv-screen {
+    padding: 12px 12px 16px;
+  }
+
+  .tv-top-bar {
+    margin-bottom: 12px;
+  }
+
+  .tv-tile.active {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .tv-tile-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+    border-radius: 7px;
+  }
+
+  .tv-tile-name {
+    font-size: 11.5px;
+  }
+
+  .tv-tile-sub {
+    font-size: 9px;
+  }
+
+  .install-timeline {
+    gap: 24px;
+  }
+
+  .timeline-step:not(:last-child)::before {
+    left: 13px;
+    top: 22px;
+    height: calc(100% + 24px);
+  }
+
+  .timeline-num {
+    width: 28px;
+    height: 28px;
+    margin-top: 8px;
+    margin-right: 12px;
+    font-size: 13px;
+  }
+
+  .timeline-icon {
+    width: 44px;
+    height: 44px;
+    margin-right: 14px;
+    border-radius: 12px;
+  }
+
+  .timeline-icon svg {
+    width: 22px;
+    height: 22px;
   }
 }
 

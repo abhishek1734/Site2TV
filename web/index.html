@@ -348,76 +348,119 @@
     </section>
 
     <!-- Android TV Preview & Installation Guide -->
-    <section id="features" class="content-section section-alt">
-      <div class="container section-container">
-        <div class="section-head">
+    <section id="features" class="features-section">
+      <div class="container features-container">
+        <div class="features-head">
           <h2>Live Android TV Preview &amp; Install Guide</h2>
           <p>See how your 320 × 180 Leanback banner appears on the TV home screen and how to sideload it.</p>
         </div>
 
         <div class="preview-install-grid">
-          <div class="card-light tv-preview-panel">
-            <div class="panel-header">
-              <span>Android TV Home Screen Preview</span>
-              <span class="panel-badge">320 × 180 Banner</span>
+          <!-- Left Card: Android TV Home Screen Preview -->
+          <div class="feature-card tv-preview-panel">
+            <div class="feature-card-header">
+              <h3>Android TV Home Screen Preview</h3>
+              <span class="banner-badge">320 × 180 Banner</span>
             </div>
 
-            <div class="tv-hardware">
-              <div class="tv-bezel">
-                <div class="tv-screen">
-                  <div class="tv-top-bar">
-                    <span class="tv-nav-active">Home</span>
-                    <span>Apps</span>
-                    <span class="tv-clock">20:45</span>
-                  </div>
-                  <div class="tv-row-label">Your Apps</div>
-                  <div class="tv-tiles">
-                    <div class="tv-tile active">
-                      <div class="tv-tile-icon" id="previewIconWrap">
-                        <span id="previewInitial">M</span>
-                        <img id="previewIconImg" alt="TV app icon preview" hidden />
-                      </div>
-                      <div class="tv-tile-meta">
-                        <div class="tv-tile-name" id="previewName">My Web TV</div>
-                        <div class="tv-tile-sub">Web App for TV</div>
-                      </div>
+            <div class="tv-stage">
+              <div class="tv-hardware">
+                <div class="tv-bezel">
+                  <div class="tv-screen">
+                    <div class="tv-top-bar">
+                      <span class="tv-nav-active">Home</span>
+                      <span>Apps</span>
+                      <span class="tv-clock">20:45</span>
                     </div>
-                    <div class="tv-tile ghost" aria-hidden="true"></div>
-                    <div class="tv-tile ghost" aria-hidden="true"></div>
+                    <div class="tv-row-label">Your Apps</div>
+                    <div class="tv-tiles">
+                      <div class="tv-tile active">
+                        <div class="tv-tile-icon" id="previewIconWrap">
+                          <span id="previewInitial">M</span>
+                          <img id="previewIconImg" alt="TV app icon preview" hidden />
+                        </div>
+                        <div class="tv-tile-meta">
+                          <div class="tv-tile-name" id="previewName">My Web TV</div>
+                          <div class="tv-tile-sub">Web App for TV</div>
+                        </div>
+                      </div>
+                      <div class="tv-tile ghost" aria-hidden="true"></div>
+                      <div class="tv-tile ghost" aria-hidden="true"></div>
+                    </div>
                   </div>
                 </div>
+                <div class="tv-neck" aria-hidden="true"></div>
+                <div class="tv-base" aria-hidden="true"></div>
+                <div class="tv-shadow" aria-hidden="true"></div>
               </div>
-              <div class="tv-neck" aria-hidden="true"></div>
-              <div class="tv-base" aria-hidden="true"></div>
             </div>
           </div>
 
-          <div class="card-light install-panel">
-            <div class="panel-header">
-              <span>Install on Android TV &amp; Google TV</span>
-              <span class="panel-badge">3 Steps</span>
+          <!-- Right Card: Installation Guide -->
+          <div class="feature-card install-panel">
+            <div class="feature-card-header install-card-header">
+              <h3>Install on Android TV &amp; Google TV</h3>
+              <div class="platform-badges">
+                <span class="platform-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 0 0-.1521-.5676.416.416 0 0 0-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 0 0-.5677-.1521.4157.4157 0 0 0-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396" />
+                  </svg>
+                  Android TV
+                </span>
+                <span class="platform-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="2.5" y="4.5" width="19" height="14" rx="3.5" stroke="#4285F4" stroke-width="2.2" />
+                    <path d="M2.5 15C2.5 16.933 4.067 18.5 6 18.5H12V4.5H6C4.067 4.5 2.5 6.067 2.5 8V15Z" stroke="#EA4335" stroke-width="2.2" />
+                    <path d="M6 18.5H18C19.933 18.5 21.5 16.933 21.5 15V11.5H12V18.5" stroke="#34A853" stroke-width="2.2" />
+                    <path d="M2.5 11.5V15C2.5 16.933 4.067 18.5 6 18.5H11" stroke="#FBBC05" stroke-width="2.2" />
+                    <rect x="5" y="7" width="14" height="9" rx="1.5" fill="#F8FAFC" />
+                    <line x1="8" y1="21" x2="16" y2="21" stroke="#64748B" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                  Google TV
+                </span>
+              </div>
             </div>
 
-            <ol class="install-steps">
-              <li>
-                <span class="install-step-idx">1</span>
-                <div>
-                  <strong>Allow app installs on your TV</strong>
-                  <p>Open <em>Settings → Apps → Security &amp; Restrictions → Unknown sources</em> (or enable <em>Install unknown apps</em> for Downloader / your file manager).</p>
+            <ol class="install-timeline">
+              <li class="timeline-step">
+                <span class="timeline-num" aria-hidden="true">1</span>
+                <span class="timeline-icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </span>
+                <div class="timeline-copy">
+                  <h4>Allow app installs on your TV</h4>
+                  <p>Open <em>Settings → Apps → Security &amp; Restrictions → Unknown sources</em> (or enable <em>Install unknown apps</em>).</p>
                 </div>
               </li>
-              <li>
-                <span class="install-step-idx">2</span>
-                <div>
-                  <strong>Transfer or download the APK</strong>
-                  <p>Send the downloaded <code>.apk</code> using a USB drive or <em>Send Files to TV</em>, or open the free <strong>Downloader</strong> app on your TV and enter the generated short link.</p>
+
+              <li class="timeline-step">
+                <span class="timeline-num" aria-hidden="true">2</span>
+                <span class="timeline-icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </span>
+                <div class="timeline-copy">
+                  <h4>Transfer or download the APK</h4>
+                  <p>Send the downloaded <code>.apk</code> using a USB drive or <em>Send Files to TV</em>, or open the <em>Downloader</em> app and enter the generated link.</p>
                 </div>
               </li>
-              <li>
-                <span class="install-step-idx">3</span>
-                <div>
-                  <strong>Launch &amp; control with your remote</strong>
-                  <p>Open the app from your TV home screen. Press the <strong>Menu</strong> or <strong>Info</strong> button on your remote anytime to toggle between Virtual Mouse Cursor and D-pad focus mode.</p>
+
+              <li class="timeline-step">
+                <span class="timeline-num" aria-hidden="true">3</span>
+                <span class="timeline-icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                </span>
+                <div class="timeline-copy">
+                  <h4>Launch &amp; control with your remote</h4>
+                  <p>Open the app from your TV home screen. Press Menu or Info to toggle between Virtual Mouse Cursor and D-pad mode.</p>
                 </div>
               </li>
             </ol>
