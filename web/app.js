@@ -1,18 +1,38 @@
 const urlInput = document.getElementById('urlInput');
 const dropZone = document.getElementById('dropZone');
 const inspectBtn = document.getElementById('inspectBtn');
+const inspectSpinner = document.getElementById('inspectSpinner');
+const inspectBtnText = document.getElementById('inspectBtnText');
 const inspectHint = document.getElementById('inspectHint');
+
 const appNameInput = document.getElementById('appNameInput');
 const iconFileInput = document.getElementById('iconFileInput');
+const iconDropTarget = document.getElementById('iconDropTarget');
 const chooseIconBtn = document.getElementById('chooseIconBtn');
+const btnIconPreview = document.getElementById('btnIconPreview');
+const btnUploadIcon = document.getElementById('btnUploadIcon');
+const chooseIconLabel = document.getElementById('chooseIconLabel');
 const resetIconBtn = document.getElementById('resetIconBtn');
+
 const mouseToggle = document.getElementById('mouseToggle');
 const desktopToggle = document.getElementById('desktopToggle');
+
 const buildForm = document.getElementById('buildForm');
 const buildBtn = document.getElementById('buildBtn');
+const buildSpinner = document.getElementById('buildSpinner');
+const buildAndroidIcon = document.getElementById('buildAndroidIcon');
+const buildBtnText = document.getElementById('buildBtnText');
+const buildArrowIcon = document.getElementById('buildArrowIcon');
+const buildProgressWrap = document.getElementById('buildProgressWrap');
+const buildProgressText = document.getElementById('buildProgressText');
+
 const errorBanner = document.getElementById('errorBanner');
 const toolchainNotice = document.getElementById('toolchainNotice');
 const toolchainPill = document.getElementById('toolchainPill');
+const toolchainPillText = document.getElementById('toolchainPillText');
+
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+const mobileNavDrawer = document.getElementById('mobileNavDrawer');
 
 const previewName = document.getElementById('previewName');
 const previewInitial = document.getElementById('previewInitial');
@@ -27,22 +47,35 @@ const shortCodeText = document.getElementById('shortCodeText');
 const copyUrlBtn = document.getElementById('copyUrlBtn');
 
 let currentIconDataUrl = null;
+let currentIconFileName = '';
 let lastInspectedUrl = '';
+let isBuilding = false;
+let isInspecting = false;
 
 function updatePreview() {
   const name = appNameInput.value.trim() || 'My Web TV';
   previewName.textContent = name;
-  previewInitial.textContent = (name[0] || 'T').toUpperCase();
+  previewInitial.textContent = (name[0] || 'M').toUpperCase();
 
   if (currentIconDataUrl) {
     previewIconImg.src = currentIconDataUrl;
     previewIconImg.hidden = false;
     previewInitial.hidden = true;
+
+    btnIconPreview.src = currentIconDataUrl;
+    btnIconPreview.hidden = false;
+    btnUploadIcon.hidden = true;
+    chooseIconLabel.textContent = currentIconFileName || 'Replace Custom Icon';
     resetIconBtn.hidden = false;
   } else {
     previewIconImg.hidden = true;
     previewIconImg.removeAttribute('src');
     previewInitial.hidden = false;
+
+    btnIconPreview.hidden = true;
+    btnIconPreview.removeAttribute('src');
+    btnUploadIcon.hidden = false;
+    chooseIconLabel.textContent = 'Upload Custom Icon';
     resetIconBtn.hidden = true;
   }
 }
@@ -66,12 +99,35 @@ async function readJsonSafe(res) {
   }
 }
 
+function setInspectLoading(loading) {
+  isInspecting = loading;
+  inspectBtn.disabled = loading;
+  inspectSpinner.hidden = !loading;
+  inspectBtnText.textContent = loading ? 'Detecting...' : 'Detect';
+}
+
+function setBuildLoading(loading, progressMsg = '') {
+  isBuilding = loading;
+  buildBtn.disabled = loading;
+  buildSpinner.hidden = !loading;
+  buildAndroidIcon.hidden = loading;
+  buildArrowIcon.hidden = loading;
+  buildBtnText.textContent = loading ? 'Generating Android TV APK...' : 'Generate Android TV APK';
+  buildProgressWrap.hidden = !loading;
+  if (progressMsg) {
+    buildProgressText.textContent = progressMsg;
+  }
+}
+
 async function checkHealth() {
   try {
     const res = await fetch('/api/health');
-    const data = await res.json();
+    const data = await readJsonSafe(res);
+    if (!res.ok || !data) {
+      throw new Error('Invalid health payload');
+    }
     if (data.ready) {
-      toolchainPill.textContent = 'APK Builder Ready';
+      toolchainPillText.textContent = 'APK Builder Ready';
       toolchainPill.className = 'status-pill status-ready';
       toolchainNotice.hidden = true;
     } else {
@@ -82,26 +138,25 @@ async function checkHealth() {
           if (!ok) missing.push(k);
         }
       }
-      toolchainPill.textContent = 'Preview Mode (Missing APK Tools)';
+      toolchainPillText.textContent = 'Preview Mode';
       toolchainPill.className = 'status-pill status-warn';
       toolchainNotice.innerHTML =
         `URL detection &amp; TV preview are active. To build real <code>.apk</code> files, run via Docker or provide: <code>${missing.join(', ')}</code>.`;
       toolchainNotice.hidden = false;
     }
   } catch {
-    toolchainPill.textContent = 'Server Offline';
-    toolchainPill.className = 'status-pill status-warn';
+    toolchainPillText.textContent = 'Server Offline';
+    toolchainPill.className = 'status-pill status-offline';
   }
 }
 
 async function inspectUrl() {
   const raw = urlInput.value.trim();
-  if (!raw || raw === lastInspectedUrl) return;
+  if (!raw || raw === lastInspectedUrl || isInspecting) return;
   lastInspectedUrl = raw;
 
   showError('');
-  inspectBtn.disabled = true;
-  inspectBtn.textContent = 'Detecting...';
+  setInspectLoading(true);
   try {
     const res = await fetch('/api/inspect', {
       method: 'POST',
@@ -113,26 +168,46 @@ async function inspectUrl() {
       showError(data?.error || `Server returned HTTP ${res.status} while inspecting URL.`);
       return;
     }
+
     urlInput.value = data.url;
     lastInspectedUrl = data.url;
+
     if (!appNameInput.value.trim() || appNameInput.dataset.autofilled === '1') {
       appNameInput.value = data.appName;
       appNameInput.dataset.autofilled = '1';
     }
     if (!currentIconDataUrl || resetIconBtn.dataset.autofilled === '1') {
       currentIconDataUrl = data.iconDataUrl || null;
+      currentIconFileName = data.iconDataUrl ? 'Detected Site Icon' : '';
       resetIconBtn.dataset.autofilled = '1';
     }
+
     inspectHint.textContent = data.isLocalNetwork
       ? 'Local network address detected — skipped server icon fetch; app will load directly on your TV LAN.'
-      : 'Website metadata detected! Adjust name or icon if you like.';
+      : 'Website metadata detected! Customize the name or icon below if you like.';
+    inspectHint.hidden = false;
     updatePreview();
   } catch {
     showError('Network error while inspecting URL.');
   } finally {
-    inspectBtn.disabled = false;
-    inspectBtn.textContent = 'Detect';
+    setInspectLoading(false);
   }
+}
+
+function loadIconFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showError('Please choose a valid PNG, JPG, WebP, or SVG image.');
+    return;
+  }
+  showError('');
+  const reader = new FileReader();
+  reader.onload = () => {
+    currentIconDataUrl = String(reader.result || '');
+    currentIconFileName = file.name || 'Custom Icon';
+    resetIconBtn.dataset.autofilled = '0';
+    updatePreview();
+  };
+  reader.readAsDataURL(file);
 }
 
 appNameInput.addEventListener('input', () => {
@@ -150,7 +225,7 @@ urlInput.addEventListener('blur', () => {
 
 inspectBtn.addEventListener('click', inspectUrl);
 
-// Support drag-and-drop URLs onto the input box
+// Support drag-and-drop URLs onto the URL bar
 ['dragenter', 'dragover'].forEach((evt) => {
   dropZone.addEventListener(evt, (e) => {
     e.preventDefault();
@@ -173,33 +248,51 @@ dropZone.addEventListener('drop', (e) => {
     .find((line) => line.trim() && !line.startsWith('#'));
   if (firstLine) {
     urlInput.value = firstLine.trim();
+    lastInspectedUrl = '';
     inspectUrl();
   }
 });
 
+// Custom icon click & drag-and-drop upload
 chooseIconBtn.addEventListener('click', () => iconFileInput.click());
 
 iconFileInput.addEventListener('change', () => {
   const file = iconFileInput.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    currentIconDataUrl = String(reader.result || '');
-    resetIconBtn.dataset.autofilled = '0';
-    updatePreview();
-  };
-  reader.readAsDataURL(file);
+  if (file) loadIconFile(file);
+});
+
+['dragenter', 'dragover'].forEach((evt) => {
+  iconDropTarget.addEventListener(evt, (e) => {
+    e.preventDefault();
+    iconDropTarget.classList.add('drag-over');
+  });
+});
+
+['dragleave', 'drop'].forEach((evt) => {
+  iconDropTarget.addEventListener(evt, (e) => {
+    e.preventDefault();
+    iconDropTarget.classList.remove('drag-over');
+  });
+});
+
+iconDropTarget.addEventListener('drop', (e) => {
+  const file = e.dataTransfer?.files?.[0];
+  if (file) loadIconFile(file);
 });
 
 resetIconBtn.addEventListener('click', () => {
   currentIconDataUrl = null;
+  currentIconFileName = '';
   iconFileInput.value = '';
   resetIconBtn.dataset.autofilled = '0';
   updatePreview();
 });
 
+// Form submission & APK build
 buildForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (isBuilding) return;
+
   showError('');
   resultBox.hidden = true;
 
@@ -210,8 +303,12 @@ buildForm.addEventListener('submit', async (e) => {
     return;
   }
 
-  buildBtn.disabled = true;
-  buildBtn.textContent = 'Building Android TV APK...';
+  setBuildLoading(true, 'Generating 320×180 TV banner and patching APK...');
+  const stepTimer = setTimeout(() => {
+    if (isBuilding) {
+      buildProgressText.textContent = 'Zipaligning and signing Android TV APK...';
+    }
+  }, 1500);
 
   try {
     const res = await fetch('/api/build', {
@@ -242,8 +339,8 @@ buildForm.addEventListener('submit', async (e) => {
   } catch {
     showError('Failed to reach the Site2TV server.');
   } finally {
-    buildBtn.disabled = false;
-    buildBtn.textContent = 'Generate Android TV APK';
+    clearTimeout(stepTimer);
+    setBuildLoading(false);
   }
 });
 
@@ -257,6 +354,32 @@ copyUrlBtn.addEventListener('click', async () => {
   } catch {
     copyUrlBtn.textContent = 'Copy manually';
   }
+});
+
+// Mobile menu drawer
+mobileMenuBtn.addEventListener('click', () => {
+  const expanded = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+  mobileMenuBtn.setAttribute('aria-expanded', String(!expanded));
+  mobileNavDrawer.hidden = expanded;
+});
+
+mobileNavDrawer.querySelectorAll('a').forEach((link) => {
+  link.addEventListener('click', () => {
+    mobileMenuBtn.setAttribute('aria-expanded', 'false');
+    mobileNavDrawer.hidden = true;
+  });
+});
+
+// FAQ accordion
+document.querySelectorAll('.faq-trigger').forEach((trigger) => {
+  trigger.addEventListener('click', () => {
+    const panelId = trigger.getAttribute('aria-controls');
+    const panel = panelId ? document.getElementById(panelId) : null;
+    if (!panel) return;
+    const expanded = trigger.getAttribute('aria-expanded') === 'true';
+    trigger.setAttribute('aria-expanded', String(!expanded));
+    panel.hidden = expanded;
+  });
 });
 
 updatePreview();
