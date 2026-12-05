@@ -259,24 +259,6 @@ body {
   text-align: center;
 }
 
-.category-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: #F4F7FF;
-  border: 1px solid #DCE6FF;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 18px;
-}
-
-.category-pill span {
-  color: #2B458F;
-}
-
 .hero-title {
   margin: 0 auto 20px;
   font-size: 56px;
