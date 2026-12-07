@@ -1057,6 +1057,83 @@ mobileHistoryBtn.addEventListener('click', () => {
   loadHistory(true);
 });
 
+function initScrollMotion() {
+  const revealNodes = Array.from(document.querySelectorAll('[data-reveal]'));
+  if (!revealNodes.length) return;
+
+  for (const el of revealNodes) {
+    const delay = Number(el.dataset.delay || 0);
+    if (delay > 0) {
+      el.style.setProperty('--reveal-delay', `${delay}ms`);
+    }
+  }
+
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const revealAll = () => {
+    for (const el of revealNodes) {
+      el.classList.add('is-visible');
+    }
+  };
+
+  if (reducedMotion || !('IntersectionObserver' in window)) {
+    revealAll();
+    return;
+  }
+
+  const revealSection = (section) => {
+    for (const child of section.querySelectorAll('[data-reveal]')) {
+      child.classList.add('is-visible');
+    }
+  };
+
+  const revealVisibleElements = () => {
+    const triggerY = window.innerHeight * 0.96;
+    for (const section of document.querySelectorAll('[data-reveal-section]')) {
+      const rect = section.getBoundingClientRect();
+      if (rect.top < triggerY && rect.bottom > 0) {
+        revealSection(section);
+      }
+    }
+    for (const el of revealNodes) {
+      if (el.classList.contains('is-visible')) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < triggerY) {
+        el.classList.add('is-visible');
+      }
+    }
+  };
+
+  const sectionObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          revealSection(entry.target);
+          sectionObserver.unobserve(entry.target);
+        }
+      }
+    },
+    { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
+  );
+
+  for (const section of document.querySelectorAll('[data-reveal-section]')) {
+    sectionObserver.observe(section);
+  }
+
+  // Trigger clean frame-0 -> staggered entrance on reload
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      for (const el of document.querySelectorAll('[data-reveal][data-reveal-immediate]')) {
+        el.classList.add('is-visible');
+      }
+      revealVisibleElements();
+    });
+  });
+
+  window.addEventListener('scroll', revealVisibleElements, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(revealVisibleElements, 60));
+}
+
+initScrollMotion();
 updatePreview();
 updateClearUrlVisibility();
 checkHealth();

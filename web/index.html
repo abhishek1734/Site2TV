@@ -43,9 +43,10 @@
   />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+  <script>document.documentElement.classList.add('js-motion');</script>
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header" data-reveal="down" data-delay="0" data-reveal-immediate>
     <div class="container header-inner">
       <div class="header-left">
         <a href="#" class="brand" aria-label="Site2TV home">
@@ -124,22 +125,24 @@
         </svg>
       </div>
 
-      <div class="container hero-inner">
-        <h1 class="hero-title">
+      <div class="container hero-inner" data-reveal-immediate>
+        <h1 class="hero-title" data-reveal data-delay="0" data-reveal-immediate>
           Turn any website link into an<br />
           <span class="hero-title-accent">Android TV app.</span>
         </h1>
 
-        <p class="hero-description">
+        <p class="hero-description" data-reveal data-delay="75" data-reveal-immediate>
           Generate a standalone Android TV APK from any website link with a TV-ready
           interface, fullscreen video, and remote-friendly navigation.
         </p>
 
+        <div class="section-hairline hero-hairline" data-reveal="line" data-delay="120" data-reveal-immediate aria-hidden="true"></div>
+
         <!-- Centerpiece APK Builder Card -->
-        <div class="builder-card">
+        <div class="builder-card" data-reveal data-delay="150" data-reveal-immediate>
           <form id="buildForm" novalidate>
             <!-- Row 1: Unified URL Input + Detect -->
-            <div class="field-group url-field-group">
+            <div class="field-group url-field-group" data-reveal="soft" data-delay="210" data-reveal-immediate>
               <label class="sr-only" for="urlInput">Website link</label>
               <div id="dropZone" class="url-bar">
                 <div class="url-input-wrap">
@@ -180,7 +183,7 @@
 
             <!-- Row 2: App Customization -->
             <div class="customization-grid">
-              <div class="field-group">
+              <div class="field-group" data-reveal="soft" data-delay="260" data-reveal-immediate>
                 <label class="field-label" for="appNameInput">TV App Name</label>
                 <input
                   id="appNameInput"
@@ -191,7 +194,7 @@
                 />
               </div>
 
-              <div class="field-group">
+              <div class="field-group" data-reveal="soft" data-delay="310" data-reveal-immediate>
                 <label class="field-label" for="iconFileInput">App Icon (Optional)</label>
                 <div class="icon-upload-wrap" id="iconDropTarget">
                   <input
@@ -222,7 +225,7 @@
 
             <!-- Row 3: App Settings -->
             <div class="settings-grid">
-              <label class="setting-card" for="mouseToggle">
+              <label class="setting-card" for="mouseToggle" data-reveal="soft" data-delay="355" data-reveal-immediate>
                 <input id="mouseToggle" class="setting-checkbox-input" type="checkbox" checked />
                 <span class="setting-checkbox-box" aria-hidden="true">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -240,7 +243,7 @@
                 </span>
               </label>
 
-              <label class="setting-card" for="desktopToggle">
+              <label class="setting-card" for="desktopToggle" data-reveal="soft" data-delay="400" data-reveal-immediate>
                 <input id="desktopToggle" class="setting-checkbox-input" type="checkbox" checked />
                 <span class="setting-checkbox-box" aria-hidden="true">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -260,7 +263,7 @@
                 </span>
               </label>
 
-              <label class="setting-card setting-card-wide" for="adblockToggle">
+              <label class="setting-card setting-card-wide" for="adblockToggle" data-reveal="soft" data-delay="445" data-reveal-immediate>
                 <input id="adblockToggle" class="setting-checkbox-input" type="checkbox" checked />
                 <span class="setting-checkbox-box" aria-hidden="true">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -281,7 +284,7 @@
             </div>
 
             <!-- Row 4: Primary CTA -->
-            <button type="submit" id="buildBtn" class="btn-primary-cta">
+            <button type="submit" id="buildBtn" class="btn-primary-cta" data-reveal="soft" data-delay="490" data-reveal-immediate>
               <span id="buildSpinner" class="btn-spinner" hidden aria-hidden="true"></span>
               <svg id="buildAndroidIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 0 0-.1521-.5676.416.416 0 0 0-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 0 0-.5677-.1521.4157.4157 0 0 0-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396" />
@@ -352,7 +355,7 @@
 
         <!-- Product Benefits Strip -->
         <div class="benefits-strip">
-          <div class="benefit-item">
+          <div class="benefit-item" data-reveal="soft" data-delay="540" data-reveal-immediate>
             <div class="benefit-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
@@ -364,9 +367,9 @@
             </div>
           </div>
 
-          <span class="benefit-divider" aria-hidden="true"></span>
+          <span class="benefit-divider" data-reveal="vline" data-delay="580" data-reveal-immediate aria-hidden="true"></span>
 
-          <div class="benefit-item">
+          <div class="benefit-item" data-reveal="soft" data-delay="610" data-reveal-immediate>
             <div class="benefit-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="3" width="20" height="14" rx="2" />
@@ -380,9 +383,9 @@
             </div>
           </div>
 
-          <span class="benefit-divider" aria-hidden="true"></span>
+          <span class="benefit-divider" data-reveal="vline" data-delay="650" data-reveal-immediate aria-hidden="true"></span>
 
-          <div class="benefit-item">
+          <div class="benefit-item" data-reveal="soft" data-delay="680" data-reveal-immediate>
             <div class="benefit-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 2 7 12 12 22 7 12 2" />
@@ -400,15 +403,16 @@
     </section>
 
     <!-- How It Works -->
-    <section id="how-it-works" class="content-section">
+    <section id="how-it-works" class="content-section" data-reveal-section>
       <div class="container section-container">
         <div class="section-head">
-          <h2>How It Works</h2>
-          <p>Three quick steps from any web URL to a dedicated app tile on your television.</p>
+          <h2 data-reveal data-delay="0">How It Works</h2>
+          <p data-reveal data-delay="70">Three quick steps from any web URL to a dedicated app tile on your television.</p>
+          <div class="section-hairline" data-reveal="line" data-delay="120" aria-hidden="true"></div>
         </div>
 
         <div class="steps-grid">
-          <article class="step-card">
+          <article class="step-card" data-reveal data-delay="160">
             <div class="step-illustration">
               <img src="/assets/step-1.png" alt="Paste website URL into Site2TV" loading="lazy" />
             </div>
@@ -417,7 +421,7 @@
             <p>Drop or paste any <code>http://</code> or <code>https://</code> link. Site2TV automatically detects the site title and icon when publicly reachable.</p>
           </article>
 
-          <article class="step-card">
+          <article class="step-card" data-reveal data-delay="240">
             <div class="step-illustration">
               <img src="/assets/step-2.png" alt="Customize TV app name, icon, and remote settings" loading="lazy" />
             </div>
@@ -426,7 +430,7 @@
             <p>Edit the TV app name, upload a custom square icon, and choose remote virtual mouse or desktop browser mode.</p>
           </article>
 
-          <article class="step-card">
+          <article class="step-card" data-reveal data-delay="320">
             <div class="step-illustration">
               <img src="/assets/step-3.png" alt="Download and install generated Android TV APK" loading="lazy" />
             </div>
@@ -439,16 +443,17 @@
     </section>
 
     <!-- Android TV Preview & Installation Guide -->
-    <section id="features" class="features-section">
+    <section id="features" class="features-section" data-reveal-section>
       <div class="container features-container">
         <div class="features-head">
-          <h2>Live Android TV Preview &amp; Install Guide</h2>
-          <p>See how your 320 × 180 Leanback banner appears on the TV home screen and how to sideload it.</p>
+          <h2 data-reveal data-delay="0">Live Android TV Preview &amp; Install Guide</h2>
+          <p data-reveal data-delay="70">See how your 320 × 180 Leanback banner appears on the TV home screen and how to sideload it.</p>
+          <div class="section-hairline" data-reveal="line" data-delay="120" aria-hidden="true"></div>
         </div>
 
         <div class="preview-install-grid">
           <!-- Left Card: Android TV Home Screen Preview -->
-          <div class="feature-card tv-preview-panel">
+          <div class="feature-card tv-preview-panel" data-reveal data-delay="170">
             <div class="feature-card-header">
               <h3>Android TV Home Screen Preview</h3>
               <span class="banner-badge">320 × 180 Banner</span>
@@ -488,7 +493,7 @@
           </div>
 
           <!-- Right Card: Installation Guide -->
-          <div class="feature-card install-panel">
+          <div class="feature-card install-panel" data-reveal data-delay="250">
             <div class="feature-card-header install-card-header">
               <h3>Install on Android TV &amp; Google TV</h3>
               <div class="platform-badges">
@@ -513,7 +518,7 @@
             </div>
 
             <ol class="install-timeline">
-              <li class="timeline-step">
+              <li class="timeline-step" data-reveal="soft" data-delay="320">
                 <span class="timeline-num" aria-hidden="true">1</span>
                 <span class="timeline-icon" aria-hidden="true">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -527,7 +532,7 @@
                 </div>
               </li>
 
-              <li class="timeline-step">
+              <li class="timeline-step" data-reveal="soft" data-delay="400">
                 <span class="timeline-num" aria-hidden="true">2</span>
                 <span class="timeline-icon" aria-hidden="true">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -542,7 +547,7 @@
                 </div>
               </li>
 
-              <li class="timeline-step">
+              <li class="timeline-step" data-reveal="soft" data-delay="480">
                 <span class="timeline-num" aria-hidden="true">3</span>
                 <span class="timeline-icon" aria-hidden="true">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -561,15 +566,16 @@
     </section>
 
     <!-- FAQ -->
-    <section id="faq" class="content-section">
+    <section id="faq" class="content-section" data-reveal-section>
       <div class="container section-container faq-container">
         <div class="section-head">
-          <h2>Frequently Asked Questions</h2>
-          <p>Everything you need to know about creating and installing Site2TV apps.</p>
+          <h2 data-reveal data-delay="0">Frequently Asked Questions</h2>
+          <p data-reveal data-delay="70">Everything you need to know about creating and installing Site2TV apps.</p>
+          <div class="section-hairline" data-reveal="line" data-delay="120" aria-hidden="true"></div>
         </div>
 
         <div class="faq-list">
-          <div class="faq-item">
+          <div class="faq-item" data-reveal="soft" data-delay="160">
             <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="faq-1">
               <span>What is Site2TV?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -581,7 +587,7 @@
             </div>
           </div>
 
-          <div class="faq-item">
+          <div class="faq-item" data-reveal="soft" data-delay="210">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-2">
               <span>Which websites are supported?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -593,7 +599,7 @@
             </div>
           </div>
 
-          <div class="faq-item">
+          <div class="faq-item" data-reveal="soft" data-delay="260">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-3">
               <span>How do I install the generated APK?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -605,7 +611,7 @@
             </div>
           </div>
 
-          <div class="faq-item">
+          <div class="faq-item" data-reveal="soft" data-delay="310">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-4">
               <span>Does it work on Google TV?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -617,7 +623,7 @@
             </div>
           </div>
 
-          <div class="faq-item">
+          <div class="faq-item" data-reveal="soft" data-delay="360">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-5">
               <span>How does the virtual mouse cursor work?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -629,7 +635,7 @@
             </div>
           </div>
 
-          <div class="faq-item">
+          <div class="faq-item" data-reveal="soft" data-delay="410">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-6">
               <span>Are there any website compatibility limitations?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -645,22 +651,22 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" data-reveal-section>
     <div class="container footer-inner">
-      <div class="footer-brand">
+      <div class="footer-brand" data-reveal="soft" data-delay="0">
         <a href="#" class="brand" aria-label="Site2TV home">
           <img src="/assets/logo.png" alt="Site2TV" class="brand-logo brand-logo-footer" width="120" height="32" />
         </a>
         <p>Turn any website link into a standalone Android TV app with Leanback banner and remote navigation.</p>
       </div>
 
-      <div class="footer-links">
+      <div class="footer-links" data-reveal="soft" data-delay="80">
         <a href="#how-it-works">How it Works</a>
         <a href="#features">Features</a>
         <a href="#faq">FAQ</a>
       </div>
 
-      <p class="footer-copy">&copy; <span id="footerYear">2026</span> Site2TV. Free Web-to-Android TV Generator.</p>
+      <p class="footer-copy" data-reveal="soft" data-delay="150">&copy; <span id="footerYear">2026</span> Site2TV. Free Web-to-Android TV Generator.</p>
     </div>
   </footer>
 

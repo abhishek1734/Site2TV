@@ -16,6 +16,7 @@
   --radius-control: 12px;
   --shadow-card: 0 20px 56px rgba(16, 19, 34, 0.06), 0 2px 8px rgba(16, 19, 34, 0.03);
   --transition: 180ms cubic-bezier(0.2, 0, 0, 1);
+  --ease-framer: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
@@ -387,18 +388,43 @@ body {
   color: var(--text-secondary);
 }
 
+/* Thin Framer Hairline Accents */
+.section-hairline {
+  width: 72px;
+  height: 1px;
+  margin: 18px auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(20, 84, 255, 0.55), transparent);
+}
+
+.hero-hairline {
+  margin: 20px auto 0;
+}
+
 /* Centerpiece APK Builder Card */
 .builder-card {
+  position: relative;
   width: 100%;
   min-width: 0;
   max-width: 940px;
-  margin: 28px auto 0;
+  margin: 22px auto 0;
   padding: 26px 28px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   text-align: left;
+}
+
+.builder-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(20, 84, 255, 0.45), transparent);
+  pointer-events: none;
 }
 
 .builder-card form {
@@ -2483,9 +2509,108 @@ body {
   }
 }
 
+/* Framer-style Section & Element Stagger Motion */
+html.js-motion [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.99);
+  transition:
+    opacity 560ms var(--ease-framer) var(--reveal-delay, 0ms),
+    transform 640ms var(--ease-framer) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+html.js-motion [data-reveal="down"] {
+  transform: translate3d(0, -10px, 0);
+}
+
+html.js-motion [data-reveal="soft"] {
+  transform: translate3d(0, 10px, 0);
+  transition-duration: 500ms, 560ms;
+}
+
+html.js-motion [data-reveal="line"] {
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition:
+    opacity 440ms var(--ease-framer) var(--reveal-delay, 0ms),
+    transform 680ms var(--ease-framer) var(--reveal-delay, 0ms);
+}
+
+html.js-motion [data-reveal="vline"] {
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: center;
+  transition:
+    opacity 420ms var(--ease-framer) var(--reveal-delay, 0ms),
+    transform 560ms var(--ease-framer) var(--reveal-delay, 0ms);
+}
+
+html.js-motion [data-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+html.js-motion .step-card.is-visible,
+html:not(.js-motion) .step-card,
+html.js-motion .feature-card.is-visible,
+html:not(.js-motion) .feature-card {
+  transition:
+    opacity 560ms var(--ease-framer) var(--reveal-delay, 0ms),
+    transform 280ms var(--ease-framer),
+    border-color 260ms var(--ease-framer),
+    box-shadow 260ms var(--ease-framer);
+}
+
+html.js-motion .step-card.is-visible:hover,
+html:not(.js-motion) .step-card:hover,
+html.js-motion .feature-card.is-visible:hover,
+html:not(.js-motion) .feature-card:hover {
+  transform: translateY(-3px);
+  border-color: #CFD8EC;
+  box-shadow: 0 14px 32px rgba(16, 19, 34, 0.05);
+}
+
+.result-box:not([hidden]),
+.faq-panel:not([hidden]) {
+  animation: framerPanelIn 380ms var(--ease-framer) both;
+}
+
+.modal-backdrop:not([hidden]) .modal-card {
+  animation: framerModalIn 320ms var(--ease-framer) both;
+}
+
+@keyframes framerPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes framerModalIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  html.js-motion [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
   }
 
   *,
