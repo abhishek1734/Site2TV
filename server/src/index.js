@@ -81,7 +81,8 @@ export function createApp() {
         appName,
         iconDataUrl: req.body?.iconDataUrl || null,
         enableMouseCursor: req.body?.enableMouseCursor !== false,
-        desktopMode: req.body?.desktopMode !== false
+        desktopMode: req.body?.desktopMode !== false,
+        blockAds: req.body?.blockAds !== false
       });
 
       const baseUrl = `${req.protocol}://${req.get('host')}`;

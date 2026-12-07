@@ -708,6 +708,10 @@ body {
   border-color: #B6CDFF;
 }
 
+.setting-card-wide {
+  grid-column: 1 / -1;
+}
+
 .setting-card:has(.setting-checkbox-input:focus-visible) {
   outline: none;
   border-color: var(--primary);

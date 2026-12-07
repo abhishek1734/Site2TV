@@ -11,6 +11,7 @@ data class AppConfig(
     val appName: String,
     val enableMouseCursor: Boolean,
     val desktopMode: Boolean,
+    val blockAds: Boolean,
     val customUserAgent: String
 ) {
     companion object {
@@ -25,6 +26,7 @@ data class AppConfig(
                     appName = json.optString("appName", "Site2TV").ifBlank { "Site2TV" },
                     enableMouseCursor = json.optBoolean("enableMouseCursor", true),
                     desktopMode = json.optBoolean("desktopMode", true),
+                    blockAds = json.optBoolean("blockAds", true),
                     customUserAgent = json.optString("customUserAgent", "")
                 )
             } catch (_: Exception) {
@@ -33,6 +35,7 @@ data class AppConfig(
                     appName = "Site2TV",
                     enableMouseCursor = true,
                     desktopMode = true,
+                    blockAds = true,
                     customUserAgent = ""
                 )
             }

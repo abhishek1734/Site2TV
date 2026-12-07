@@ -2,10 +2,13 @@ package com.site2tv.template
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Message
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
@@ -17,6 +20,7 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -42,6 +46,9 @@ class MainActivity : Activity() {
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var lastBackPressMs = 0L
 
+    @Volatile
+    private var currentMainHost: String = ""
+
     companion object {
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -51,6 +58,10 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         config = AppConfig.load(this)
+        currentMainHost = Uri.parse(config.url).host.orEmpty()
+        if (config.blockAds) {
+            AdBlocker.init(this)
+        }
 
         buildUi()
         configureWebView()
@@ -165,8 +176,8 @@ class MainActivity : Activity() {
         settings.mediaPlaybackRequiresUserGesture = false
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
-        settings.javaScriptCanOpenWindowsAutomatically = true
-        settings.setSupportMultipleWindows(false)
+        settings.javaScriptCanOpenWindowsAutomatically = !config.blockAds
+        settings.setSupportMultipleWindows(config.blockAds)
         settings.builtInZoomControls = false
         settings.displayZoomControls = false
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
@@ -184,12 +195,44 @@ class MainActivity : Activity() {
         }
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                if (!url.isNullOrBlank()) {
+                    Uri.parse(url).host?.let { currentMainHost = it }
+                }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val targetUri = request?.url
+                if (config.blockAds && AdBlocker.isBlockedNavigation(targetUri, currentMainHost)) {
+                    return true
+                }
+                if (request?.isForMainFrame == true) {
+                    targetUri?.host?.let { currentMainHost = it }
+                }
                 return false
+            }
+
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): WebResourceResponse? {
+                if (config.blockAds && request != null && !request.isForMainFrame) {
+                    if (AdBlocker.isBlockedRequest(request.url, currentMainHost)) {
+                        return AdBlocker.emptyResponse()
+                    }
+                }
+                return super.shouldInterceptRequest(view, request)
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                if (!url.isNullOrBlank()) {
+                    Uri.parse(url).host?.let { currentMainHost = it }
+                }
+                if (config.blockAds) {
+                    view?.evaluateJavascript(AdBlocker.COSMETIC_JS, null)
+                }
                 progressBar.visibility = View.GONE
                 CookieManager.getInstance().flush()
             }
@@ -213,6 +256,31 @@ class MainActivity : Activity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message?
+            ): Boolean {
+                if (!config.blockAds) {
+                    return super.onCreateWindow(view, isDialog, isUserGesture, resultMsg)
+                }
+                if (isUserGesture && view != null) {
+                    val hit = view.hitTestResult
+                    val isAnchor =
+                        hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
+                            hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+                    val href = hit.extra
+                    if (isAnchor && !href.isNullOrBlank()) {
+                        val uri = Uri.parse(href)
+                        if (!AdBlocker.isBlockedNavigation(uri, currentMainHost)) {
+                            view.loadUrl(href)
+                        }
+                    }
+                }
+                return false
+            }
+
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 if (newProgress in 1..99) {
                     progressBar.visibility = View.VISIBLE

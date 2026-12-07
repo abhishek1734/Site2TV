@@ -22,6 +22,7 @@ async function main() {
 
   const enableMouseCursor = process.env.BUILD_MOUSE !== 'false';
   const desktopMode = process.env.BUILD_DESKTOP !== 'false';
+  const blockAds = process.env.BUILD_BLOCK_ADS !== 'false';
   const outDir = path.resolve(process.env.BUILD_OUT_DIR || path.join(ROOT_DIR, 'dist'));
 
   const builder = new ApkBuilder({
@@ -38,7 +39,8 @@ async function main() {
     appName,
     iconDataUrl,
     enableMouseCursor,
-    desktopMode
+    desktopMode,
+    blockAds
   });
 
   await fs.mkdir(outDir, { recursive: true });

@@ -3,5 +3,6 @@
   "appName": "Site2TV",
   "enableMouseCursor": true,
   "desktopMode": true,
+  "blockAds": true,
   "customUserAgent": ""
 }

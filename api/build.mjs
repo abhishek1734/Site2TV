@@ -43,7 +43,8 @@ export default async function handler(req, res) {
             app_name: appName,
             icon_b64: extractBase64Icon(body.iconDataUrl),
             enable_mouse_cursor: String(body.enableMouseCursor !== false),
-            desktop_mode: String(body.desktopMode !== false)
+            desktop_mode: String(body.desktopMode !== false),
+            block_ads: String(body.blockAds !== false)
           }
         }
       }

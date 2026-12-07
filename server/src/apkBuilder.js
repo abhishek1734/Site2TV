@@ -266,7 +266,7 @@ export class ApkBuilder {
     return run;
   }
 
-  async runBuildJob({ url, appName, iconDataUrl, enableMouseCursor, desktopMode }) {
+  async runBuildJob({ url, appName, iconDataUrl, enableMouseCursor, desktopMode, blockAds = true }) {
     const status = await this.checkToolchain();
     if (!status.ready) {
       const missing = [];
@@ -306,6 +306,7 @@ export class ApkBuilder {
             appName,
             enableMouseCursor: Boolean(enableMouseCursor),
             desktopMode: Boolean(desktopMode),
+            blockAds: blockAds !== false,
             customUserAgent: ''
           },
           null,

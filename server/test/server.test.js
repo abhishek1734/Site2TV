@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { ApkBuilder, generatePackageId, sanitizeFilename } from '../src/apkBuilder.js';
 import { createApp } from '../src/index.js';
 import { deriveAppNameFromUrl, isPrivateOrLocalIp, normalizeUrl } from '../src/urlInspector.js';
@@ -146,4 +147,22 @@ test('extractBearerToken, buildServiceHeaders, and getSupabaseConfig handle keys
   const cfg = getSupabaseConfig();
   assert.equal(typeof cfg.authEnabled, 'boolean');
   assert.equal(typeof cfg.storageReady, 'boolean');
+});
+
+test('AdBlocker hosts asset and UI default blockAds toggle are valid', async () => {
+  const testDir = path.dirname(fileURLToPath(import.meta.url));
+  const repoRoot = path.resolve(testDir, '../..');
+  const hostsPath = path.join(repoRoot, 'android-template/app/src/main/assets/adblock-hosts.txt');
+  const hostsRaw = await fs.readFile(hostsPath, 'utf8');
+  const lines = hostsRaw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  assert.ok(lines.length > 5000, `expected >5000 blocked hosts, got ${lines.length}`);
+  assert.ok(lines.includes('doubleclick.net'));
+  assert.ok(lines.includes('popads.net'));
+  assert.ok(!lines.includes('youtube.com'));
+
+  const html = await fs.readFile(path.join(repoRoot, 'web/index.html'), 'utf8');
+  assert.match(html, /id="adblockToggle"[^>]*checked/);
 });

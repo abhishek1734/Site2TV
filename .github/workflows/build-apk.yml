@@ -31,6 +31,11 @@ on:
         required: false
         default: "true"
         type: string
+      block_ads:
+        description: Enable built-in WebView ad blocker
+        required: false
+        default: "true"
+        type: string
 
 run-name: "Build ${{ inputs.build_id }} - ${{ inputs.app_name || 'Site2TV' }}"
 
@@ -98,6 +103,7 @@ jobs:
           BUILD_ICON_B64: ${{ inputs.icon_b64 }}
           BUILD_MOUSE: ${{ inputs.enable_mouse_cursor }}
           BUILD_DESKTOP: ${{ inputs.desktop_mode }}
+          BUILD_BLOCK_ADS: ${{ inputs.block_ads }}
           BUILD_OUT_DIR: ${{ github.workspace }}/dist
         run: node src/cliBuild.js
 

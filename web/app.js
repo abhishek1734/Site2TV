@@ -17,6 +17,7 @@ const resetIconBtn = document.getElementById('resetIconBtn');
 
 const mouseToggle = document.getElementById('mouseToggle');
 const desktopToggle = document.getElementById('desktopToggle');
+const adblockToggle = document.getElementById('adblockToggle');
 
 const buildForm = document.getElementById('buildForm');
 const buildBtn = document.getElementById('buildBtn');
@@ -162,6 +163,7 @@ function resetBuilderFields({ notify = true } = {}) {
 
   mouseToggle.checked = true;
   desktopToggle.checked = true;
+  if (adblockToggle) adblockToggle.checked = true;
 
   resultBox.hidden = true;
   savedHistoryBadge.hidden = true;
@@ -549,7 +551,8 @@ buildForm.addEventListener('submit', async (e) => {
         appName: appNameInput.value.trim(),
         iconDataUrl: iconPayload,
         enableMouseCursor: mouseToggle.checked,
-        desktopMode: desktopToggle.checked
+        desktopMode: desktopToggle.checked,
+        blockAds: adblockToggle ? adblockToggle.checked : true
       })
     });
     const data = await readJsonSafe(res);
@@ -566,7 +569,8 @@ buildForm.addEventListener('submit', async (e) => {
         url: data.url,
         appName: data.appName,
         enableMouseCursor: mouseToggle.checked,
-        desktopMode: desktopToggle.checked
+        desktopMode: desktopToggle.checked,
+        blockAds: adblockToggle ? adblockToggle.checked : true
       });
       renderBuildResult(completed);
     } else {
@@ -968,6 +972,7 @@ function renderHistoryItems(items) {
       appNameInput.value = item.appName || '';
       mouseToggle.checked = item.enableMouseCursor !== false;
       desktopToggle.checked = item.desktopMode !== false;
+      if (adblockToggle) adblockToggle.checked = item.blockAds !== false;
       lastInspectedUrl = item.url || '';
       updateClearUrlVisibility();
       updatePreview();
