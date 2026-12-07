@@ -389,6 +389,8 @@ body {
 
 /* Centerpiece APK Builder Card */
 .builder-card {
+  width: 100%;
+  min-width: 0;
   max-width: 940px;
   margin: 28px auto 0;
   padding: 26px 28px;
@@ -399,8 +401,15 @@ body {
   text-align: left;
 }
 
+.builder-card form {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .field-group {
   margin-bottom: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .url-field-group {
@@ -534,6 +543,7 @@ body {
   font-size: 13px;
   font-weight: 400;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .field-hint[hidden] {
@@ -543,9 +553,10 @@ body {
 /* Row 2: App Customization */
 .customization-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   margin-bottom: 16px;
+  min-width: 0;
 }
 
 .field-label {
@@ -558,6 +569,8 @@ body {
 
 .text-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 52px;
   padding: 0 16px;
   background: var(--bg-input);
@@ -581,6 +594,8 @@ body {
   display: flex;
   gap: 8px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .icon-upload-wrap.drag-over .upload-btn {
@@ -661,9 +676,10 @@ body {
 /* Row 3: Selectable Setting Cards */
 .settings-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   margin-bottom: 20px;
+  min-width: 0;
 }
 
 .setting-card {
@@ -671,6 +687,8 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
   min-height: 76px;
   padding: 14px 16px;
   background: var(--bg-input);
@@ -765,8 +783,9 @@ body {
 /* Row 4: Primary CTA */
 .btn-primary-cta {
   width: 100%;
-  height: 54px;
-  padding: 0 24px;
+  max-width: 100%;
+  min-height: 54px;
+  padding: 12px 24px;
   border: none;
   border-radius: var(--radius-control);
   background: var(--primary);
@@ -853,6 +872,7 @@ body {
 .build-progress-text {
   font-size: 13px;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 /* Alerts */
@@ -862,6 +882,9 @@ body {
   border-radius: var(--radius-control);
   font-size: 13px;
   line-height: 1.5;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .alert[hidden] {
@@ -873,6 +896,7 @@ body {
   padding: 2px 6px;
   border-radius: 6px;
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .alert-error {
@@ -894,6 +918,8 @@ body {
   border-radius: 16px;
   background: #F0FDF4;
   border: 1px solid #BBF7D0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .result-box[hidden] {
@@ -902,13 +928,15 @@ body {
 
 .result-top {
   margin-bottom: 14px;
+  min-width: 0;
 }
 
 .result-badge-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   margin-bottom: 4px;
 }
 
@@ -1131,7 +1159,9 @@ body {
 
 .history-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 
 .history-empty {
@@ -1153,6 +1183,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .history-item-main {
@@ -1250,13 +1282,6 @@ body {
   background: #FEF2F2;
   color: var(--danger);
 }
-  font-size: 12px;
-  font-weight: 600;
-  color: #166534;
-  background: #DCFCE7;
-  padding: 4px 10px;
-  border-radius: 999px;
-}
 
 .result-pkg {
   margin: 0;
@@ -1268,18 +1293,23 @@ body {
 
 .result-actions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
 }
 
 .result-btn-row {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  min-width: 0;
+  width: 100%;
 }
 
 .btn-download-apk {
-  flex: 1;
-  min-width: 180px;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
   height: 48px;
   padding: 0 20px;
   border-radius: var(--radius-control);
@@ -1302,6 +1332,8 @@ body {
 .btn-clear-result {
   height: 48px;
   padding: 0 18px;
+  min-width: 0;
+  max-width: 100%;
   border-radius: var(--radius-control);
   border: 1px solid var(--border);
   background: #FFFFFF;
@@ -1324,18 +1356,23 @@ body {
 .tv-code-box {
   padding-top: 12px;
   border-top: 1px solid #BBF7D0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tv-code-label {
   font-size: 13px;
   color: var(--text-primary);
   margin-bottom: 8px;
+  overflow-wrap: anywhere;
 }
 
 .tv-code-row {
   display: flex;
   gap: 8px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tv-code-row code {
@@ -2165,7 +2202,7 @@ body {
 
   .builder-card {
     margin-top: 28px;
-    padding: 20px;
+    padding: 18px 16px;
     border-radius: 20px;
   }
 
@@ -2190,13 +2227,35 @@ body {
     height: 44px;
   }
 
+  .icon-upload-wrap {
+    flex-wrap: wrap;
+  }
+
+  .upload-btn {
+    flex: 1 1 180px;
+    min-width: 0;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .btn-primary-cta {
+    font-size: 15px;
+    padding: 12px 16px;
+  }
+
+  .result-box {
+    padding: 16px;
+  }
+
+  .btn-download-apk,
   .btn-clear-result {
+    flex: 1 1 100%;
     width: 100%;
   }
 
   .customization-grid,
   .settings-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .benefits-strip {
@@ -2409,6 +2468,14 @@ body {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .clear-icon-btn {
+    width: 100%;
+    height: 42px;
+    justify-content: center;
   }
 }
 
