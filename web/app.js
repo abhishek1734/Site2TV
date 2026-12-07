@@ -610,15 +610,63 @@ mobileNavDrawer.querySelectorAll('a').forEach((link) => {
   });
 });
 
-// FAQ accordion
+// FAQ accordion with smooth Grid height expand & collapse
+const faqCloseCleanups = new WeakMap();
+const prefersReducedFaqMotion = () =>
+  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+
 document.querySelectorAll('.faq-trigger').forEach((trigger) => {
   trigger.addEventListener('click', () => {
     const panelId = trigger.getAttribute('aria-controls');
     const panel = panelId ? document.getElementById(panelId) : null;
     if (!panel) return;
-    const expanded = trigger.getAttribute('aria-expanded') === 'true';
-    trigger.setAttribute('aria-expanded', String(!expanded));
-    panel.hidden = expanded;
+
+    const cleanup = faqCloseCleanups.get(panel);
+    if (cleanup) {
+      cleanup();
+      faqCloseCleanups.delete(panel);
+    }
+
+    const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
+    const nextExpanded = !isExpanded;
+    trigger.setAttribute('aria-expanded', String(nextExpanded));
+
+    if (prefersReducedFaqMotion()) {
+      panel.classList.toggle('is-open', nextExpanded);
+      panel.hidden = !nextExpanded;
+      return;
+    }
+
+    if (nextExpanded) {
+      panel.hidden = false;
+      // Force initial collapsed grid frame before expanding to 1fr
+      void panel.offsetHeight;
+      panel.classList.add('is-open');
+    } else {
+      panel.classList.remove('is-open');
+      const finishCollapse = () => {
+        if (trigger.getAttribute('aria-expanded') === 'false') {
+          panel.hidden = true;
+        }
+        faqCloseCleanups.delete(panel);
+      };
+      const onEnd = (e) => {
+        if (e.target === panel && e.propertyName === 'grid-template-rows') {
+          clearTimeout(fallbackTimer);
+          panel.removeEventListener('transitionend', onEnd);
+          finishCollapse();
+        }
+      };
+      const fallbackTimer = setTimeout(() => {
+        panel.removeEventListener('transitionend', onEnd);
+        finishCollapse();
+      }, 380);
+      panel.addEventListener('transitionend', onEnd);
+      faqCloseCleanups.set(panel, () => {
+        clearTimeout(fallbackTimer);
+        panel.removeEventListener('transitionend', onEnd);
+      });
+    }
   });
 });
 

@@ -2013,6 +2013,12 @@ body {
   border: 1px solid var(--border);
   border-radius: 14px;
   overflow: hidden;
+  transition: border-color 240ms var(--ease-framer), box-shadow 240ms var(--ease-framer);
+}
+
+.faq-item:has(.faq-trigger[aria-expanded="true"]) {
+  border-color: #CBD5E1;
+  box-shadow: 0 8px 24px rgba(16, 19, 34, 0.04);
 }
 
 .faq-trigger {
@@ -2041,7 +2047,7 @@ body {
 .faq-chevron {
   color: var(--text-secondary);
   flex-shrink: 0;
-  transition: transform var(--transition);
+  transition: transform 300ms var(--ease-framer), color 220ms var(--ease-framer);
 }
 
 .faq-trigger[aria-expanded="true"] .faq-chevron {
@@ -2050,15 +2056,37 @@ body {
 }
 
 .faq-panel {
-  padding: 0 20px 18px;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 340ms var(--ease-framer),
+    opacity 260ms var(--ease-framer);
+}
+
+.faq-panel.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
 }
 
 .faq-panel[hidden] {
   display: none;
 }
 
-.faq-panel p {
+.faq-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  transform: translateY(-4px);
+  transition: transform 320ms var(--ease-framer);
+}
+
+.faq-panel.is-open .faq-panel-inner {
+  transform: translateY(0);
+}
+
+.faq-panel-inner p {
   margin: 0;
+  padding: 0 20px 18px;
   font-size: 14px;
   line-height: 1.6;
   color: var(--text-secondary);
@@ -2573,8 +2601,7 @@ html.js-motion .feature-card.reveal-settled {
     box-shadow 240ms var(--ease-framer) 0ms;
 }
 
-.result-box:not([hidden]),
-.faq-panel:not([hidden]) {
+.result-box:not([hidden]) {
   animation: framerPanelIn 380ms var(--ease-framer) both;
 }
 
