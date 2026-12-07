@@ -2552,17 +2552,6 @@ html.js-motion [data-reveal].is-visible {
   will-change: auto;
 }
 
-html.js-motion .step-card.is-visible,
-html:not(.js-motion) .step-card,
-html.js-motion .feature-card.is-visible,
-html:not(.js-motion) .feature-card {
-  transition:
-    opacity 560ms var(--ease-framer) var(--reveal-delay, 0ms),
-    transform 280ms var(--ease-framer),
-    border-color 260ms var(--ease-framer),
-    box-shadow 260ms var(--ease-framer);
-}
-
 html.js-motion .step-card.is-visible:hover,
 html:not(.js-motion) .step-card:hover,
 html.js-motion .feature-card.is-visible:hover,
@@ -2570,6 +2559,18 @@ html:not(.js-motion) .feature-card:hover {
   transform: translateY(-3px);
   border-color: #CFD8EC;
   box-shadow: 0 14px 32px rgba(16, 19, 34, 0.05);
+  transition:
+    transform 260ms var(--ease-framer) 0ms,
+    border-color 240ms var(--ease-framer) 0ms,
+    box-shadow 240ms var(--ease-framer) 0ms;
+}
+
+html.js-motion .step-card.reveal-settled,
+html.js-motion .feature-card.reveal-settled {
+  transition:
+    transform 260ms var(--ease-framer) 0ms,
+    border-color 240ms var(--ease-framer) 0ms,
+    box-shadow 240ms var(--ease-framer) 0ms;
 }
 
 .result-box:not([hidden]),

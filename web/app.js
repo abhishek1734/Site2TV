@@ -1069,68 +1069,64 @@ function initScrollMotion() {
   }
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  const revealAll = () => {
-    for (const el of revealNodes) {
-      el.classList.add('is-visible');
+  const markVisible = (el) => {
+    if (el.classList.contains('is-visible')) return;
+    el.classList.add('is-visible');
+    if (el.classList.contains('step-card') || el.classList.contains('feature-card')) {
+      const delay = Number(el.dataset.delay || 0);
+      setTimeout(() => el.classList.add('reveal-settled'), delay + 680);
     }
   };
 
   if (reducedMotion || !('IntersectionObserver' in window)) {
-    revealAll();
+    for (const el of revealNodes) markVisible(el);
     return;
   }
 
-  const revealSection = (section) => {
-    for (const child of section.querySelectorAll('[data-reveal]')) {
-      child.classList.add('is-visible');
-    }
-  };
+  const deferredNodes = revealNodes.filter((el) => !el.hasAttribute('data-reveal-immediate'));
 
-  const revealVisibleElements = () => {
-    const triggerY = window.innerHeight * 0.96;
-    for (const section of document.querySelectorAll('[data-reveal-section]')) {
-      const rect = section.getBoundingClientRect();
-      if (rect.top < triggerY && rect.bottom > 0) {
-        revealSection(section);
-      }
-    }
-    for (const el of revealNodes) {
+  const revealPassedElements = () => {
+    const triggerBottom = window.innerHeight * 0.92;
+    for (const el of deferredNodes) {
       if (el.classList.contains('is-visible')) continue;
       const rect = el.getBoundingClientRect();
-      if (rect.top < triggerY) {
-        el.classList.add('is-visible');
+      // Reveal when element enters viewport cleanly or sits above current scroll offset
+      if (rect.top <= triggerBottom && rect.height >= 0) {
+        markVisible(el);
       }
     }
   };
 
-  const sectionObserver = new IntersectionObserver(
+  const elObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) {
-          revealSection(entry.target);
-          sectionObserver.unobserve(entry.target);
+        if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
+          markVisible(entry.target);
+          elObserver.unobserve(entry.target);
         }
       }
     },
-    { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
+    { threshold: 0.12, rootMargin: '0px 0px -10% 0px' }
   );
 
-  for (const section of document.querySelectorAll('[data-reveal-section]')) {
-    sectionObserver.observe(section);
+  for (const el of deferredNodes) {
+    elObserver.observe(el);
   }
 
-  // Trigger clean frame-0 -> staggered entrance on reload
+  // Hero cascades immediately on reload; below-the-fold sections wait until scrolled into view
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       for (const el of document.querySelectorAll('[data-reveal][data-reveal-immediate]')) {
-        el.classList.add('is-visible');
+        markVisible(el);
       }
-      revealVisibleElements();
+      if (window.scrollY > 40) {
+        revealPassedElements();
+      }
     });
   });
 
-  window.addEventListener('scroll', revealVisibleElements, { passive: true });
-  window.addEventListener('hashchange', () => setTimeout(revealVisibleElements, 60));
+  window.addEventListener('scroll', revealPassedElements, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(revealPassedElements, 60));
 }
 
 initScrollMotion();
