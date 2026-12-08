@@ -76,11 +76,21 @@ export function createApp() {
       const rawName = String(req.body?.appName || '').trim();
       const appName = (rawName || deriveAppNameFromUrl(parsed)).slice(0, 32);
 
+      const hasRemoteParam = typeof req.body?.remoteNavigation === 'boolean';
+      const remoteNavigation = hasRemoteParam
+        ? req.body.remoteNavigation
+        : req.body?.enableMouseCursor !== true;
+      const enableMouseCursor =
+        typeof req.body?.enableMouseCursor === 'boolean'
+          ? req.body.enableMouseCursor
+          : !remoteNavigation;
+
       const record = await builder.buildApk({
         url: parsed.toString(),
         appName,
         iconDataUrl: req.body?.iconDataUrl || null,
-        enableMouseCursor: req.body?.enableMouseCursor !== false,
+        enableMouseCursor,
+        remoteNavigation,
         desktopMode: req.body?.desktopMode !== false,
         blockAds: req.body?.blockAds !== false
       });

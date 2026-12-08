@@ -24,6 +24,11 @@ on:
       enable_mouse_cursor:
         description: Enable virtual mouse cursor
         required: false
+        default: "false"
+        type: string
+      remote_navigation:
+        description: Enable spatial TV remote D-pad and media navigation
+        required: false
         default: "true"
         type: string
       desktop_mode:
@@ -102,6 +107,7 @@ jobs:
           BUILD_APP_NAME: ${{ inputs.app_name }}
           BUILD_ICON_B64: ${{ inputs.icon_b64 }}
           BUILD_MOUSE: ${{ inputs.enable_mouse_cursor }}
+          BUILD_REMOTE_NAV: ${{ inputs.remote_navigation }}
           BUILD_DESKTOP: ${{ inputs.desktop_mode }}
           BUILD_BLOCK_ADS: ${{ inputs.block_ads }}
           BUILD_OUT_DIR: ${{ github.workspace }}/dist

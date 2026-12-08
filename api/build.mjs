@@ -30,6 +30,15 @@ export default async function handler(req, res) {
     const appName = (rawName || deriveAppNameFromUrl(parsed)).slice(0, 32);
     const buildId = `${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
 
+    const remoteNavigation =
+      typeof body.remoteNavigation === 'boolean'
+        ? body.remoteNavigation
+        : body.enableMouseCursor !== true;
+    const enableMouseCursor =
+      typeof body.enableMouseCursor === 'boolean'
+        ? body.enableMouseCursor
+        : !remoteNavigation;
+
     const dispatchRes = await githubRequest(
       `/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${encodeURIComponent(cfg.workflowFile)}/dispatches`,
       {
@@ -42,7 +51,8 @@ export default async function handler(req, res) {
             url: parsed.toString(),
             app_name: appName,
             icon_b64: extractBase64Icon(body.iconDataUrl),
-            enable_mouse_cursor: String(body.enableMouseCursor !== false),
+            enable_mouse_cursor: String(enableMouseCursor),
+            remote_navigation: String(remoteNavigation),
             desktop_mode: String(body.desktopMode !== false),
             block_ads: String(body.blockAds !== false)
           }

@@ -20,7 +20,11 @@ async function main() {
       : `data:image/png;base64,${iconB64}`
     : null;
 
-  const enableMouseCursor = process.env.BUILD_MOUSE !== 'false';
+  const enableMouseCursor = process.env.BUILD_MOUSE === 'true';
+  const remoteNavigation =
+    process.env.BUILD_REMOTE_NAV !== undefined
+      ? process.env.BUILD_REMOTE_NAV !== 'false'
+      : !enableMouseCursor;
   const desktopMode = process.env.BUILD_DESKTOP !== 'false';
   const blockAds = process.env.BUILD_BLOCK_ADS !== 'false';
   const outDir = path.resolve(process.env.BUILD_OUT_DIR || path.join(ROOT_DIR, 'dist'));
@@ -39,6 +43,7 @@ async function main() {
     appName,
     iconDataUrl,
     enableMouseCursor,
+    remoteNavigation,
     desktopMode,
     blockAds
   });

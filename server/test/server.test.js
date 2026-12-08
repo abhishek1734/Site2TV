@@ -167,4 +167,12 @@ test('AdBlocker hosts asset and UI default blockAds toggle are valid', async () 
 
   const html = await fs.readFile(path.join(repoRoot, 'web/index.html'), 'utf8');
   assert.match(html, /id="adblockToggle"[^>]*checked/);
+  assert.match(html, /id="remoteNavToggle"[^>]*checked/);
+
+  const site2tvJson = JSON.parse(
+    await fs.readFile(path.join(repoRoot, 'android-template/app/src/main/assets/site2tv.json'), 'utf8')
+  );
+  assert.equal(site2tvJson.remoteNavigation, true);
+  assert.equal(site2tvJson.enableMouseCursor, false);
+  assert.equal(site2tvJson.blockAds, true);
 });

@@ -15,7 +15,7 @@ const btnUploadIcon = document.getElementById('btnUploadIcon');
 const chooseIconLabel = document.getElementById('chooseIconLabel');
 const resetIconBtn = document.getElementById('resetIconBtn');
 
-const mouseToggle = document.getElementById('mouseToggle');
+const remoteNavToggle = document.getElementById('remoteNavToggle');
 const desktopToggle = document.getElementById('desktopToggle');
 const adblockToggle = document.getElementById('adblockToggle');
 
@@ -161,7 +161,7 @@ function resetBuilderFields({ notify = true } = {}) {
   inspectHint.textContent = '';
   showError('');
 
-  mouseToggle.checked = true;
+  if (remoteNavToggle) remoteNavToggle.checked = true;
   desktopToggle.checked = true;
   if (adblockToggle) adblockToggle.checked = true;
 
@@ -543,6 +543,7 @@ buildForm.addEventListener('submit', async (e) => {
 
   try {
     const iconPayload = await compactIconForDispatch(currentIconDataUrl);
+    const useRemoteNav = remoteNavToggle ? remoteNavToggle.checked : true;
     const res = await fetch('/api/build', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -550,7 +551,8 @@ buildForm.addEventListener('submit', async (e) => {
         url,
         appName: appNameInput.value.trim(),
         iconDataUrl: iconPayload,
-        enableMouseCursor: mouseToggle.checked,
+        remoteNavigation: useRemoteNav,
+        enableMouseCursor: !useRemoteNav,
         desktopMode: desktopToggle.checked,
         blockAds: adblockToggle ? adblockToggle.checked : true
       })
@@ -568,7 +570,7 @@ buildForm.addEventListener('submit', async (e) => {
         runId: data.runId,
         url: data.url,
         appName: data.appName,
-        enableMouseCursor: mouseToggle.checked,
+        enableMouseCursor: !useRemoteNav,
         desktopMode: desktopToggle.checked,
         blockAds: adblockToggle ? adblockToggle.checked : true
       });
@@ -1018,7 +1020,12 @@ function renderHistoryItems(items) {
     rebuildBtn.addEventListener('click', () => {
       urlInput.value = item.url || '';
       appNameInput.value = item.appName || '';
-      mouseToggle.checked = item.enableMouseCursor !== false;
+      if (remoteNavToggle) {
+        remoteNavToggle.checked =
+          item.remoteNavigation !== undefined
+            ? item.remoteNavigation !== false
+            : item.enableMouseCursor !== true;
+      }
       desktopToggle.checked = item.desktopMode !== false;
       if (adblockToggle) adblockToggle.checked = item.blockAds !== false;
       lastInspectedUrl = item.url || '';

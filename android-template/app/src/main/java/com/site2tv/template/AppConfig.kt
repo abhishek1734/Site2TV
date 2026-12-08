@@ -10,6 +10,7 @@ data class AppConfig(
     val url: String,
     val appName: String,
     val enableMouseCursor: Boolean,
+    val remoteNavigation: Boolean,
     val desktopMode: Boolean,
     val blockAds: Boolean,
     val customUserAgent: String
@@ -21,10 +22,12 @@ data class AppConfig(
             return try {
                 val raw = context.assets.open(CONFIG_FILE).bufferedReader().use { it.readText() }
                 val json = JSONObject(raw)
+                val mouse = json.optBoolean("enableMouseCursor", false)
                 AppConfig(
                     url = json.optString("url", "https://example.com").ifBlank { "https://example.com" },
                     appName = json.optString("appName", "Site2TV").ifBlank { "Site2TV" },
-                    enableMouseCursor = json.optBoolean("enableMouseCursor", true),
+                    enableMouseCursor = mouse,
+                    remoteNavigation = json.optBoolean("remoteNavigation", !mouse),
                     desktopMode = json.optBoolean("desktopMode", true),
                     blockAds = json.optBoolean("blockAds", true),
                     customUserAgent = json.optString("customUserAgent", "")
@@ -33,7 +36,8 @@ data class AppConfig(
                 AppConfig(
                     url = "https://example.com",
                     appName = "Site2TV",
-                    enableMouseCursor = true,
+                    enableMouseCursor = false,
+                    remoteNavigation = true,
                     desktopMode = true,
                     blockAds = true,
                     customUserAgent = ""

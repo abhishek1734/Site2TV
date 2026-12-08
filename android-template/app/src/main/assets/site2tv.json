@@ -1,7 +1,8 @@
 {
   "url": "https://example.com",
   "appName": "Site2TV",
-  "enableMouseCursor": true,
+  "enableMouseCursor": false,
+  "remoteNavigation": true,
   "desktopMode": true,
   "blockAds": true,
   "customUserAgent": ""
