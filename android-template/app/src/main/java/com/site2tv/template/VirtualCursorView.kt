@@ -8,14 +8,15 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.webkit.WebView
-import kotlin.math.min
 
 /**
- * Transparent overlay providing a TV remote D-pad controlled virtual mouse cursor.
+ * Backup virtual mouse cursor overlay with hold acceleration, edge scrolling,
+ * native hover dispatch, and trusted touch taps.
  */
 class VirtualCursorView @JvmOverloads constructor(
     context: Context,
@@ -23,7 +24,7 @@ class VirtualCursorView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     var targetWebView: WebView? = null
-    var cursorEnabled: Boolean = true
+    var cursorEnabled: Boolean = false
         set(value) {
             field = value
             if (value) {
@@ -37,10 +38,10 @@ class VirtualCursorView @JvmOverloads constructor(
 
     private var cursorX = -1f
     private var cursorY = -1f
-    private var cursorVisible = true
+    private var cursorVisible = false
 
     private var activeKeyCode = 0
-    private var holdSteps = 0
+    private var holdStartMs = 0L
 
     private val handler = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density
@@ -71,7 +72,6 @@ class VirtualCursorView @JvmOverloads constructor(
         override fun run() {
             if (activeKeyCode == 0 || !cursorEnabled) return
             stepMove(activeKeyCode)
-            holdSteps = min(holdSteps + 1, 20)
             handler.postDelayed(this, 16L)
         }
     }
@@ -80,6 +80,7 @@ class VirtualCursorView @JvmOverloads constructor(
         setLayerType(LAYER_TYPE_SOFTWARE, null)
         isClickable = false
         isFocusable = false
+        isFocusableInTouchMode = false
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -114,10 +115,10 @@ class VirtualCursorView @JvmOverloads constructor(
                 wakeCursor()
                 if (event.repeatCount == 0) {
                     activeKeyCode = keyCode
-                    holdSteps = 0
+                    holdStartMs = SystemClock.uptimeMillis()
                     stepMove(keyCode)
                     handler.removeCallbacks(moveRunnable)
-                    handler.postDelayed(moveRunnable, 90L)
+                    handler.postDelayed(moveRunnable, 80L)
                 }
                 return true
             }
@@ -146,7 +147,7 @@ class VirtualCursorView @JvmOverloads constructor(
 
     private fun stopMoving() {
         activeKeyCode = 0
-        holdSteps = 0
+        holdStartMs = 0L
         handler.removeCallbacks(moveRunnable)
     }
 
@@ -159,7 +160,10 @@ class VirtualCursorView @JvmOverloads constructor(
 
     private fun stepMove(keyCode: Int) {
         if (width == 0 || height == 0) return
-        val speed = (7f + holdSteps * 1.1f) * density
+        val elapsedMs = if (holdStartMs > 0L) (SystemClock.uptimeMillis() - holdStartMs).coerceIn(0L, 600L) else 0L
+        val t = elapsedMs / 600f
+        // Ramp smoothly from slow precision (4dp) up to max speed (22dp) after ~600ms
+        val speed = (4f + 18f * (t * t)) * density
         val edgeMargin = 48f * density
         val scrollAmount = (28f * density).toInt()
 
@@ -189,17 +193,67 @@ class VirtualCursorView @JvmOverloads constructor(
                 }
             }
         }
+        dispatchHoverAt(cursorX, cursorY)
         invalidate()
+    }
+
+    private fun dispatchHoverAt(x: Float, y: Float) {
+        val webView = targetWebView ?: return
+        dispatchMouseHover(webView, x, y)
     }
 
     private fun dispatchClickAtCursor() {
         val webView = targetWebView ?: return
-        val now = SystemClock.uptimeMillis()
-        val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, cursorX, cursorY, 0)
-        val up = MotionEvent.obtain(now, now + 45L, MotionEvent.ACTION_UP, cursorX, cursorY, 0)
-        webView.dispatchTouchEvent(down)
-        webView.dispatchTouchEvent(up)
-        down.recycle()
-        up.recycle()
+        dispatchTrustedTap(webView, cursorX, cursorY)
+    }
+
+    companion object {
+        fun dispatchTrustedTap(webView: WebView, x: Float, y: Float) {
+            val downTime = SystemClock.uptimeMillis()
+            val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0)
+            webView.dispatchTouchEvent(down)
+            down.recycle()
+
+            webView.postDelayed({
+                val upTime = SystemClock.uptimeMillis()
+                val up = MotionEvent.obtain(downTime, upTime, MotionEvent.ACTION_UP, x, y, 0)
+                webView.dispatchTouchEvent(up)
+                up.recycle()
+            }, 40L)
+        }
+
+        fun dispatchMouseHover(webView: WebView, x: Float, y: Float) {
+            val now = SystemClock.uptimeMillis()
+            val props = arrayOf(
+                MotionEvent.PointerProperties().apply {
+                    id = 0
+                    toolType = MotionEvent.TOOL_TYPE_MOUSE
+                }
+            )
+            val coords = arrayOf(
+                MotionEvent.PointerCoords().apply {
+                    this.x = x
+                    this.y = y
+                }
+            )
+            val hover = MotionEvent.obtain(
+                now,
+                now,
+                MotionEvent.ACTION_HOVER_MOVE,
+                1,
+                props,
+                coords,
+                0,
+                0,
+                1f,
+                1f,
+                0,
+                0,
+                InputDevice.SOURCE_MOUSE,
+                0
+            )
+            webView.dispatchGenericMotionEvent(hover)
+            hover.recycle()
+        }
     }
 }

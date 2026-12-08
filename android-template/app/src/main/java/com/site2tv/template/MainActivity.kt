@@ -2,6 +2,7 @@ package com.site2tv.template
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
@@ -16,7 +17,9 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.ServiceWorkerClient
 import android.webkit.ServiceWorkerController
 import android.webkit.WebChromeClient
@@ -47,8 +50,14 @@ class MainActivity : Activity() {
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var lastBackPressMs = 0L
-    private var lastNavMoveMs = 0L
+
     private var remoteNavActive = true
+    private var remoteDocStartScript = ""
+    private var hasDocStartRemoteScript = false
+    private var hasDocStartAdScript = false
+
+    @Volatile
+    private var lastRemoteKeyMs = 0L
 
     @Volatile
     private var currentMainHost: String = ""
@@ -56,19 +65,73 @@ class MainActivity : Activity() {
     companion object {
         private const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        private const val BRIDGE_KEY_WINDOW_MS = 1000L
+    }
+
+    /**
+     * Minimal, key-guarded JS-to-native bridge exposed as window.Site2TVNative.
+     * Because addJavascriptInterface is visible to all frames (including third-party iframes),
+     * every call is rejected unless a real D-pad/Enter key event occurred within the last 1000ms
+     * and target coordinates fall strictly inside WebView bounds.
+     */
+    private inner class Site2TVBridge {
+        private fun isAuthorized(): Boolean {
+            if (!config.remoteNavigation || !remoteNavActive) return false
+            val elapsed = SystemClock.uptimeMillis() - lastRemoteKeyMs
+            return elapsed in 0L..BRIDGE_KEY_WINDOW_MS
+        }
+
+        private fun isInBounds(x: Float, y: Float): Boolean {
+            if (x.isNaN() || y.isNaN() || x.isInfinite() || y.isInfinite()) return false
+            val w = webView.width.toFloat()
+            val h = webView.height.toFloat()
+            return w > 0f && h > 0f && x in 0f..w && y in 0f..h
+        }
+
+        @JavascriptInterface
+        fun tap(x: Float, y: Float) {
+            if (!isAuthorized()) return
+            webView.post {
+                if (!isAuthorized() || !isInBounds(x, y)) return@post
+                VirtualCursorView.dispatchTrustedTap(webView, x, y)
+            }
+        }
+
+        @JavascriptInterface
+        fun hover(x: Float, y: Float) {
+            if (!isAuthorized()) return
+            webView.post {
+                if (!isAuthorized() || !isInBounds(x, y)) return@post
+                VirtualCursorView.dispatchMouseHover(webView, x, y)
+            }
+        }
+
+        @JavascriptInterface
+        fun showKeyboard() {
+            if (!isAuthorized()) return
+            webView.post {
+                if (!isAuthorized()) return@post
+                webView.requestFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(webView, 0)
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         config = AppConfig.load(this)
-        remoteNavActive = config.remoteNavigation
+        val initialProfile = config.profileForUrl(config.url)
+        val startInCursor = config.remoteNavigation && (initialProfile?.startInCursorMode == true)
+        remoteNavActive = config.remoteNavigation && !startInCursor
         currentMainHost = Uri.parse(config.url).host.orEmpty()
+
         if (config.blockAds) {
             AdBlocker.init(this)
         }
 
-        buildUi()
+        buildUi(startInCursor)
         configureWebView()
 
         if (savedInstanceState != null) {
@@ -76,9 +139,10 @@ class MainActivity : Activity() {
         } else {
             webView.loadUrl(config.url)
         }
+        webView.requestFocus()
     }
 
-    private fun buildUi() {
+    private fun buildUi(startInCursor: Boolean) {
         val dp = { v: Int ->
             TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP,
@@ -89,6 +153,8 @@ class MainActivity : Activity() {
 
         rootLayout = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#090D16"))
+            isFocusable = false
+            isFocusableInTouchMode = false
         }
 
         webView = WebView(this).apply {
@@ -110,6 +176,7 @@ class MainActivity : Activity() {
             )
             max = 100
             visibility = View.GONE
+            isFocusable = false
         }
         rootLayout.addView(progressBar)
 
@@ -120,6 +187,7 @@ class MainActivity : Activity() {
             )
             setBackgroundColor(Color.BLACK)
             visibility = View.GONE
+            isFocusable = false
         }
         rootLayout.addView(fullscreenContainer)
 
@@ -129,6 +197,7 @@ class MainActivity : Activity() {
             setPadding(dp(48), dp(48), dp(48), dp(48))
             setBackgroundColor(Color.parseColor("#090D16"))
             visibility = View.GONE
+            isFocusable = false
         }
 
         val titleView = TextView(this).apply {
@@ -151,6 +220,7 @@ class MainActivity : Activity() {
             isFocusableInTouchMode = true
             setOnClickListener {
                 errorOverlay.visibility = View.GONE
+                webView.requestFocus()
                 webView.loadUrl(webView.url ?: config.url)
             }
         }
@@ -165,7 +235,7 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             targetWebView = webView
-            cursorEnabled = !remoteNavActive && config.enableMouseCursor
+            cursorEnabled = if (config.remoteNavigation) startInCursor else config.enableMouseCursor
         }
         rootLayout.addView(cursorOverlay)
 
@@ -199,17 +269,28 @@ class MainActivity : Activity() {
             cookieManager.setAcceptThirdPartyCookies(webView, true)
         }
 
+        if (config.blockAds) {
+            hasDocStartAdScript = RemoteNav.registerDocumentStart(webView, AdBlocker.EARLY_JS) != null
+        }
+
+        if (config.remoteNavigation) {
+            webView.addJavascriptInterface(Site2TVBridge(), "Site2TVNative")
+            remoteDocStartScript = RemoteNav.buildDocumentStartScript(this, config, config.url)
+            hasDocStartRemoteScript = RemoteNav.registerDocumentStart(webView, remoteDocStartScript) != null
+        }
+
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 if (!url.isNullOrBlank()) {
                     Uri.parse(url).host?.let { currentMainHost = it }
                 }
-                if (config.blockAds) {
+                // Fallback for older WebViews lacking DOCUMENT_START_SCRIPT; guarded inside each script
+                if (config.blockAds && !hasDocStartAdScript) {
                     view?.evaluateJavascript(AdBlocker.EARLY_JS, null)
                 }
-                if (remoteNavActive) {
-                    RemoteNav.inject(view)
+                if (config.remoteNavigation && !hasDocStartRemoteScript && remoteDocStartScript.isNotBlank()) {
+                    view?.evaluateJavascript(remoteDocStartScript, null)
                 }
             }
 
@@ -217,12 +298,6 @@ class MainActivity : Activity() {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 if (!url.isNullOrBlank()) {
                     Uri.parse(url).host?.let { currentMainHost = it }
-                }
-                if (config.blockAds) {
-                    view?.evaluateJavascript(AdBlocker.EARLY_JS, null)
-                }
-                if (remoteNavActive) {
-                    RemoteNav.inject(view)
                 }
             }
 
@@ -254,11 +329,8 @@ class MainActivity : Activity() {
                 if (!url.isNullOrBlank()) {
                     Uri.parse(url).host?.let { currentMainHost = it }
                 }
-                if (config.blockAds) {
-                    view?.evaluateJavascript(AdBlocker.EARLY_JS, null)
-                }
-                if (remoteNavActive) {
-                    RemoteNav.inject(view)
+                if (errorOverlay.visibility != View.VISIBLE) {
+                    webView.requestFocus()
                 }
                 progressBar.visibility = View.GONE
                 CookieManager.getInstance().flush()
@@ -357,6 +429,7 @@ class MainActivity : Activity() {
                 fullscreenContainer.removeView(view)
                 fullscreenContainer.visibility = View.GONE
                 webView.visibility = View.VISIBLE
+                webView.requestFocus()
                 customView = null
                 customViewCallback?.onCustomViewHidden()
                 customViewCallback = null
@@ -367,7 +440,19 @@ class MainActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
 
-        // Toggle between Virtual Mouse Cursor and Native D-pad Focus with Menu/Info button
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_NUMPAD_ENTER -> lastRemoteKeyMs = SystemClock.uptimeMillis()
+            }
+        }
+
+        // Menu / Info button toggles between TV Remote Navigation and Backup Mouse Cursor
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_INFO) {
                 toggleMouseMode()
@@ -375,13 +460,99 @@ class MainActivity : Activity() {
             }
         }
 
-        // Let retry overlay work with standard D-pad when visible
         if (errorOverlay.visibility == View.VISIBLE) {
             return super.dispatchKeyEvent(event)
         }
 
-        // Route D-pad keys to virtual cursor when cursor mode is active (except in fullscreen video)
-        if (customView == null && cursorOverlay.cursorEnabled) {
+        // Dedicated TV media and scroll keys
+        when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    RemoteNav.media(webView, "playPause")
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    RemoteNav.media(webView, "play")
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    RemoteNav.media(webView, "pause")
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    RemoteNav.media(webView, "ff")
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    RemoteNav.media(webView, "rew")
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_CHANNEL_UP,
+            KeyEvent.KEYCODE_PAGE_UP -> {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    RemoteNav.scrollPage(webView, -0.6f)
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_CHANNEL_DOWN,
+            KeyEvent.KEYCODE_PAGE_DOWN -> {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    RemoteNav.scrollPage(webView, 0.6f)
+                }
+                return true
+            }
+        }
+
+        // Fullscreen HTML5 video controls via D-pad + OK
+        if (customView != null) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                        RemoteNav.media(webView, "playPause")
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        RemoteNav.media(webView, "rew")
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        RemoteNav.media(webView, "ff")
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        RemoteNav.media(webView, "volUp")
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        RemoteNav.media(webView, "volDown")
+                    }
+                    return true
+                }
+            }
+            return super.dispatchKeyEvent(event)
+        }
+
+        // Backup Virtual Mouse Cursor mode
+        if (cursorOverlay.cursorEnabled) {
             if (event.action == KeyEvent.ACTION_DOWN && cursorOverlay.handleKeyDown(keyCode, event)) {
                 return true
             }
@@ -390,100 +561,35 @@ class MainActivity : Activity() {
             }
         }
 
-        // Route D-pad, OK, media, and channel/page keys to spatial TV remote navigation
-        if (customView == null && remoteNavActive) {
-            when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_UP,
-                KeyEvent.KEYCODE_DPAD_DOWN,
-                KeyEvent.KEYCODE_DPAD_LEFT,
-                KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (event.action == KeyEvent.ACTION_DOWN) {
-                        val now = SystemClock.uptimeMillis()
-                        if (event.repeatCount == 0 || now - lastNavMoveMs >= 95L) {
-                            lastNavMoveMs = now
-                            val dir = when (keyCode) {
-                                KeyEvent.KEYCODE_DPAD_UP -> "up"
-                                KeyEvent.KEYCODE_DPAD_DOWN -> "down"
-                                KeyEvent.KEYCODE_DPAD_LEFT -> "left"
-                                else -> "right"
-                            }
-                            RemoteNav.move(webView, dir)
-                        }
-                    }
-                    return true
-                }
-
-                KeyEvent.KEYCODE_DPAD_CENTER,
+        // Normalize TV remote DPAD_CENTER to KEYCODE_ENTER so WebView delivers Enter keydown + default action
+        if (remoteNavActive && keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
+            val enterEvent = KeyEvent(
+                event.downTime,
+                event.eventTime,
+                event.action,
                 KeyEvent.KEYCODE_ENTER,
-                KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                        RemoteNav.activate(webView)
-                    }
-                    return true
-                }
-
-                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                        RemoteNav.media(webView, "playPause")
-                    }
-                    return true
-                }
-
-                KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                        RemoteNav.media(webView, "play")
-                    }
-                    return true
-                }
-
-                KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                        RemoteNav.media(webView, "pause")
-                    }
-                    return true
-                }
-
-                KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-                    if (event.action == KeyEvent.ACTION_DOWN) {
-                        RemoteNav.media(webView, "ff")
-                    }
-                    return true
-                }
-
-                KeyEvent.KEYCODE_MEDIA_REWIND -> {
-                    if (event.action == KeyEvent.ACTION_DOWN) {
-                        RemoteNav.media(webView, "rew")
-                    }
-                    return true
-                }
-
-                KeyEvent.KEYCODE_CHANNEL_UP,
-                KeyEvent.KEYCODE_PAGE_UP -> {
-                    if (event.action == KeyEvent.ACTION_DOWN) {
-                        RemoteNav.scrollPage(webView, -0.6f)
-                    }
-                    return true
-                }
-
-                KeyEvent.KEYCODE_CHANNEL_DOWN,
-                KeyEvent.KEYCODE_PAGE_DOWN -> {
-                    if (event.action == KeyEvent.ACTION_DOWN) {
-                        RemoteNav.scrollPage(webView, 0.6f)
-                    }
-                    return true
-                }
-            }
+                event.repeatCount,
+                event.metaState,
+                event.deviceId,
+                event.scanCode,
+                event.flags,
+                event.source
+            )
+            return super.dispatchKeyEvent(enterEvent)
         }
 
+        // D-pad arrows pass straight to WebView with zero native interception or throttling
         return super.dispatchKeyEvent(event)
     }
 
     private fun toggleMouseMode() {
         val nextMouse = !cursorOverlay.cursorEnabled
         cursorOverlay.cursorEnabled = nextMouse
-        remoteNavActive = !nextMouse
-        RemoteNav.setEnabled(webView, remoteNavActive)
-        val label = if (nextMouse) "Mouse cursor: ON" else "TV Remote: ON"
+        remoteNavActive = config.remoteNavigation && !nextMouse
+        if (config.remoteNavigation) {
+            RemoteNav.setEnabled(webView, remoteNavActive)
+        }
+        val label = if (nextMouse) "Mouse cursor: ON" else if (remoteNavActive) "TV Remote: ON" else "D-pad mode: ON"
         Toast.makeText(this, label, Toast.LENGTH_SHORT).show()
     }
 
@@ -521,6 +627,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        webView.requestFocus()
     }
 
     override fun onDestroy() {

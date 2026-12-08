@@ -273,7 +273,8 @@ export class ApkBuilder {
     enableMouseCursor = false,
     remoteNavigation = !enableMouseCursor,
     desktopMode = true,
-    blockAds = true
+    blockAds = true,
+    debug = false
   }) {
     const status = await this.checkToolchain();
     if (!status.ready) {
@@ -316,6 +317,7 @@ export class ApkBuilder {
             remoteNavigation: Boolean(remoteNavigation),
             desktopMode: Boolean(desktopMode),
             blockAds: blockAds !== false,
+            debug: Boolean(debug),
             customUserAgent: ''
           },
           null,

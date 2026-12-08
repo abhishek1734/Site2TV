@@ -100,6 +100,8 @@ object AdBlocker {
 
     val EARLY_JS: String = """
         (function() {
+          if (window.__s2tvAdLoaded) return;
+          window.__s2tvAdLoaded = true;
           try {
             if (!window.__site2tvAdGuard) {
               window.__site2tvAdGuard = true;

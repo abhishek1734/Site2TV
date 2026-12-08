@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Site2TV Remote Navigation Test Harness</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #0b1120; color: #f8fafc; }
+    section { margin-bottom: 28px; padding: 16px; border: 1px solid #1e293b; border-radius: 12px; }
+    h2 { margin: 0 0 12px; font-size: 16px; color: #93c5fd; }
+
+    .card-grid { display: grid; grid-template-columns: repeat(4, 150px); gap: 12px; }
+    .card { padding: 14px; background: #1e293b; border-radius: 10px; cursor: pointer; display: block; color: #f8fafc; text-decoration: none; }
+
+    .scroll-list { max-height: 150px; overflow-y: auto; border: 1px solid #334155; border-radius: 8px; padding: 8px; width: 280px; }
+    .scroll-list button { display: block; width: 100%; margin-bottom: 6px; padding: 8px; text-align: left; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; }
+
+    .hover-menu-wrap { position: relative; display: inline-block; }
+    .hover-trigger { padding: 10px 16px; background: #2563eb; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+    .hover-dropdown { display: none; position: absolute; top: 100%; left: 0; min-width: 180px; padding: 8px; background: #1e293b; border: 1px solid #475569; border-radius: 8px; z-index: 20; }
+    .hover-menu-wrap:hover .hover-dropdown,
+    .hover-menu-wrap.open .hover-dropdown { display: block; }
+    .hover-dropdown a { display: block; padding: 6px 8px; color: #e2e8f0; text-decoration: none; }
+
+    .form-row { display: flex; gap: 12px; align-items: flex-start; }
+    input, textarea { padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+
+    iframe { width: 420px; height: 76px; border: 1px solid #334155; border-radius: 8px; }
+
+    .custom-play-btn { display: inline-block; padding: 10px 16px; background: #16a34a; color: #fff; border-radius: 8px; cursor: pointer; }
+
+    dialog { background: #0f172a; color: #f8fafc; border: 1px solid #3b82f6; border-radius: 12px; padding: 20px; }
+    .occluded-wrap { position: relative; display: inline-block; }
+    .occluder { position: absolute; inset: 0; background: rgba(239, 68, 68, 0.35); z-index: 5; }
+    .game-box { padding: 12px; border: 1px dashed #64748b; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <section id="sec-grid">
+    <h2>1. Card Grid (including long row for repeat benchmark)</h2>
+    <div class="card-grid" id="cardGrid">
+      <a class="card" id="card-1" href="#c1">Card 1</a>
+      <a class="card" id="card-2" href="#c2">Card 2</a>
+      <a class="card" id="card-3" href="#c3">Card 3</a>
+      <a class="card" id="card-4" href="#c4">Card 4</a>
+      <div class="card" id="card-5" role="button" onclick="window.__card5Clicked = (window.__card5Clicked || 0) + 1">Card 5 (role=button)</div>
+      <div class="card" id="card-6" onclick="window.__card6Clicked = true">Card 6 (onclick div)</div>
+      <div class="card" id="card-7">Card 7 (cursor:pointer)</div>
+      <a class="card" id="card-8" href="#c8">Card 8</a>
+    </div>
+  </section>
+
+  <section id="sec-scroll">
+    <h2>2. Nested Scrollable List &amp; Occlusion Test</h2>
+    <div style="display:flex; gap:24px; align-items:flex-start;">
+      <div class="scroll-list" id="scrollList">
+        <button id="list-1">Item 1</button><button id="list-2">Item 2</button><button id="list-3">Item 3</button>
+        <button id="list-4">Item 4</button><button id="list-5">Item 5</button><button id="list-6">Item 6</button>
+        <button id="list-7">Item 7</button><button id="list-8">Item 8</button><button id="list-9">Item 9</button>
+        <button id="list-10">Item 10</button><button id="list-11">Item 11</button><button id="list-12">Item 12</button>
+      </div>
+      <div class="occluded-wrap">
+        <button id="covered-btn">Covered Button</button>
+        <div class="occluder" aria-hidden="true"></div>
+      </div>
+      <button id="uncovered-btn">Uncovered Neighbor</button>
+    </div>
+  </section>
+
+  <section id="sec-hover">
+    <h2>3. Hover-only Dropdown &amp; Open Shadow DOM</h2>
+    <div style="display:flex; gap:24px; align-items:center;">
+      <div class="hover-menu-wrap" id="hoverWrap">
+        <button class="hover-trigger" id="hoverTrigger">Hover Menu</button>
+        <div class="hover-dropdown" id="hoverDropdown">
+          <a id="hover-opt-1" href="#opt1">Option 1</a>
+          <a id="hover-opt-2" href="#opt2">Option 2</a>
+        </div>
+      </div>
+      <div id="shadowHost"></div>
+      <button id="openModalBtn">Open Modal</button>
+    </div>
+  </section>
+
+  <section id="sec-inputs">
+    <h2>4. Text Input, Textarea &amp; Site-Handled Arrow Box</h2>
+    <div class="form-row">
+      <input id="textInput" type="text" value="abc" />
+      <textarea id="textArea" rows="3">line1&#10;line2</textarea>
+      <div id="siteArrowsBox" class="game-box" tabindex="0">Site-owned arrows (calls preventDefault)</div>
+    </div>
+  </section>
+
+  <section id="sec-media">
+    <h2>5. Video, Custom Div Play Button &amp; Embedded Iframe</h2>
+    <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap;">
+      <video id="demoVideo" width="220" height="120" controls muted playsinline></video>
+      <div id="customPlayDiv" class="custom-play-btn">Custom Div Play + Sound</div>
+      <iframe id="childFrame" src="./remote-nav-iframe.html" title="Embedded links"></iframe>
+      <button id="afterIframeBtn">After Iframe</button>
+    </div>
+  </section>
+
+  <section id="sec-spa">
+    <h2>6. SPA Route Container</h2>
+    <button id="spaRouteBtn">Switch SPA View</button>
+    <div id="spaOutlet"><a id="spa-link-a" href="#spaA">SPA Route A</a></div>
+  </section>
+
+  <dialog id="testModal" aria-modal="true">
+    <p>Modal Dialog Focus Trap</p>
+    <button id="modalBtn1">Modal Action</button>
+    <button id="closeModalBtn">Close Modal</button>
+  </dialog>
+
+  <script>
+    var shadow = document.getElementById('shadowHost').attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<button id="shadow-btn-1" style="padding:8px 12px;background:#334155;color:#fff;border:none;border-radius:6px;">Shadow Button</button>';
+
+    document.getElementById('hoverTrigger').addEventListener('mouseenter', function () {
+      document.getElementById('hoverWrap').classList.add('open');
+    });
+    document.getElementById('hoverTrigger').addEventListener('mouseleave', function () {
+      document.getElementById('hoverWrap').classList.remove('open');
+    });
+
+    document.getElementById('siteArrowsBox').addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        window.__siteArrowHandled = (window.__siteArrowHandled || 0) + 1;
+      }
+    });
+
+    document.getElementById('customPlayDiv').addEventListener('click', function () {
+      var v = document.getElementById('demoVideo');
+      v.muted = false;
+      window.__customPlayStarted = true;
+    });
+
+    document.getElementById('openModalBtn').addEventListener('click', function () {
+      document.getElementById('testModal').showModal();
+    });
+    document.getElementById('closeModalBtn').addEventListener('click', function () {
+      document.getElementById('testModal').close();
+    });
+
+    document.getElementById('spaRouteBtn').addEventListener('click', function () {
+      history.pushState({}, '', '#spa-route-b');
+      document.getElementById('spaOutlet').innerHTML = '<a id="spa-link-b" href="#spaB">SPA Route B</a>';
+    });
+  </script>
+</body>
+</html>

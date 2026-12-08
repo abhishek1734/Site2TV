@@ -175,4 +175,10 @@ test('AdBlocker hosts asset and UI default blockAds toggle are valid', async () 
   assert.equal(site2tvJson.remoteNavigation, true);
   assert.equal(site2tvJson.enableMouseCursor, false);
   assert.equal(site2tvJson.blockAds, true);
+  assert.equal(site2tvJson.debug, false);
+
+  const profiles = JSON.parse(
+    await fs.readFile(path.join(repoRoot, 'android-template/app/src/main/assets/site-profiles.json'), 'utf8')
+  );
+  assert.equal(profiles['youtube.com']?.disableEngine, true);
 });

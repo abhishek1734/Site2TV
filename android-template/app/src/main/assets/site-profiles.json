@@ -1,0 +1,20 @@
+{
+  "youtube.com": {
+    "disableEngine": true
+  },
+  "tv.youtube.com": {
+    "disableEngine": true
+  },
+  "app.plex.tv": {
+    "disableEngine": true
+  },
+  "netflix.com": {
+    "disableEngine": true
+  },
+  "disneyplus.com": {
+    "disableEngine": true
+  },
+  "primevideo.com": {
+    "disableEngine": true
+  }
+}
