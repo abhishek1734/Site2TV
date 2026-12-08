@@ -158,9 +158,11 @@ test('AdBlocker hosts asset and UI default blockAds toggle are valid', async () 
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  assert.ok(lines.length > 5000, `expected >5000 blocked hosts, got ${lines.length}`);
+  assert.ok(lines.length > 50000, `expected >50000 blocked hosts, got ${lines.length}`);
   assert.ok(lines.includes('doubleclick.net'));
+  assert.ok(lines.includes('imasdk.googleapis.com'));
   assert.ok(lines.includes('popads.net'));
+  assert.ok(lines.includes('adsterra.com'));
   assert.ok(!lines.includes('youtube.com'));
 
   const html = await fs.readFile(path.join(repoRoot, 'web/index.html'), 'utf8');

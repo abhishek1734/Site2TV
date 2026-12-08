@@ -17,6 +17,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
+import android.webkit.ServiceWorkerClient
+import android.webkit.ServiceWorkerController
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -200,11 +202,24 @@ class MainActivity : Activity() {
                 if (!url.isNullOrBlank()) {
                     Uri.parse(url).host?.let { currentMainHost = it }
                 }
+                if (config.blockAds) {
+                    view?.evaluateJavascript(AdBlocker.EARLY_JS, null)
+                }
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                if (!url.isNullOrBlank()) {
+                    Uri.parse(url).host?.let { currentMainHost = it }
+                }
+                if (config.blockAds) {
+                    view?.evaluateJavascript(AdBlocker.EARLY_JS, null)
+                }
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val targetUri = request?.url
-                if (config.blockAds && AdBlocker.isBlockedNavigation(targetUri, currentMainHost)) {
+                if (config.blockAds && AdBlocker.isBlockedNavigation(targetUri, currentMainHost, isNewWindow = false)) {
                     return true
                 }
                 if (request?.isForMainFrame == true) {
@@ -219,7 +234,7 @@ class MainActivity : Activity() {
             ): WebResourceResponse? {
                 if (config.blockAds && request != null && !request.isForMainFrame) {
                     if (AdBlocker.isBlockedRequest(request.url, currentMainHost)) {
-                        return AdBlocker.emptyResponse()
+                        return AdBlocker.emptyResponse(request.url)
                     }
                 }
                 return super.shouldInterceptRequest(view, request)
@@ -231,7 +246,7 @@ class MainActivity : Activity() {
                     Uri.parse(url).host?.let { currentMainHost = it }
                 }
                 if (config.blockAds) {
-                    view?.evaluateJavascript(AdBlocker.COSMETIC_JS, null)
+                    view?.evaluateJavascript(AdBlocker.EARLY_JS, null)
                 }
                 progressBar.visibility = View.GONE
                 CookieManager.getInstance().flush()
@@ -255,6 +270,23 @@ class MainActivity : Activity() {
             }
         }
 
+        if (config.blockAds && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                ServiceWorkerController.getInstance().setServiceWorkerClient(
+                    object : ServiceWorkerClient() {
+                        override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
+                            if (!request.isForMainFrame && AdBlocker.isBlockedRequest(request.url, currentMainHost)) {
+                                return AdBlocker.emptyResponse(request.url)
+                            }
+                            return super.shouldInterceptRequest(request)
+                        }
+                    }
+                )
+            } catch (_: Exception) {
+                // Some OEM WebViews may throw if ServiceWorkerController is unavailable
+            }
+        }
+
         webView.webChromeClient = object : WebChromeClient() {
             override fun onCreateWindow(
                 view: WebView?,
@@ -273,7 +305,7 @@ class MainActivity : Activity() {
                     val href = hit.extra
                     if (isAnchor && !href.isNullOrBlank()) {
                         val uri = Uri.parse(href)
-                        if (!AdBlocker.isBlockedNavigation(uri, currentMainHost)) {
+                        if (!AdBlocker.isBlockedNavigation(uri, currentMainHost, isNewWindow = true)) {
                             view.loadUrl(href)
                         }
                     }
