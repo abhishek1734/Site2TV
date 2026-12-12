@@ -211,7 +211,7 @@ function updatePreview() {
 
     btnIconPreview.src = currentIconDataUrl;
     btnIconPreview.hidden = false;
-    btnUploadIcon.hidden = true;
+    btnUploadIcon.toggleAttribute('hidden', true);
     chooseIconLabel.textContent = currentIconFileName || 'Replace Custom Icon';
     resetIconBtn.hidden = false;
   } else {
@@ -221,7 +221,7 @@ function updatePreview() {
 
     btnIconPreview.hidden = true;
     btnIconPreview.removeAttribute('src');
-    btnUploadIcon.hidden = false;
+    btnUploadIcon.toggleAttribute('hidden', false);
     chooseIconLabel.textContent = 'Upload Custom Icon';
     resetIconBtn.hidden = true;
   }
@@ -511,6 +511,13 @@ function renderBuildResult(data) {
   shortUrlText.textContent = data.downloadUrl;
   shortCodeText.textContent = data.code;
   resultBox.hidden = false;
+  requestAnimationFrame(() => {
+    const prefersReduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    resultBox.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'center'
+    });
+  });
   if (data.savedToHistory && currentSession) {
     loadHistory(false);
   }
@@ -523,7 +530,7 @@ async function compactIconForDispatch(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      for (const size of [128, 96, 72, 64]) {
+      for (const size of [128, 96, 72, 64, 48]) {
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;

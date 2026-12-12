@@ -11,6 +11,7 @@ import {
   collectIconCandidates,
   deriveAppNameFromUrl,
   extractLargestPngFromIco,
+  isExplicitLocalTarget,
   isPrivateOrLocalIp,
   normalizeUrl
 } from '../src/urlInspector.js';
@@ -254,9 +255,32 @@ test('collectIconCandidates prioritizes high-res icons and appends origin/extern
   assert.ok(
     candidates.some((u) => u.startsWith('https://www.google.com/s2/favicons?domain=stream.example.org'))
   );
+  assert.ok(candidates.includes('https://icon.horse/icon/stream.example.org'));
   assert.ok(
     candidates.includes('https://icons.duckduckgo.com/ip3/stream.example.org.ico')
   );
+});
+
+test('collectIconCandidates prefers explicit desktop PNG/SVG favicon over unsized apple-touch-icon and supports inline SVG', () => {
+  const html = `
+    <html>
+      <head>
+        <link rel="apple-touch-icon" href="/apple.png">
+        <link rel="icon" type="image/png" href="/desktop-tab.png">
+      </head>
+    </html>
+  `;
+  const candidates = collectIconCandidates(html, 'https://desktop-first.example.com/');
+  assert.equal(candidates[0], 'https://desktop-first.example.com/desktop-tab.png');
+  assert.equal(candidates[1], 'https://desktop-first.example.com/apple.png');
+
+  const inlineHtml = '<link rel="icon" href="data:image/svg+xml,%3Csvg%3E%3C/svg%3E">';
+  const inlineCandidates = collectIconCandidates(inlineHtml, 'https://inline.example.com/');
+  assert.equal(inlineCandidates[0], 'data:image/svg+xml,%3Csvg%3E%3C/svg%3E');
+
+  assert.equal(isExplicitLocalTarget('localhost'), true);
+  assert.equal(isExplicitLocalTarget('192.168.1.50'), true);
+  assert.equal(isExplicitLocalTarget('aniwatchtv.to'), false);
 });
 
 test('ApkBuilder decodes ICO-wrapped PNG into ic_launcher.png and tv_banner.png without monogram fallback', async () => {

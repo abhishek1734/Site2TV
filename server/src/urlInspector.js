@@ -12,6 +12,8 @@ const PRIVATE_IPV4_RANGES = [
 ];
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const DESKTOP_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
 
 export function isPrivateOrLocalIp(ip) {
   if (!ip) return true;
@@ -32,6 +34,23 @@ export function isPrivateOrLocalIp(ip) {
     );
   }
   return true;
+}
+
+export function isExplicitLocalTarget(hostname) {
+  const lower = String(hostname || '').toLowerCase();
+  if (!lower) return true;
+  if (
+    lower === 'localhost' ||
+    lower.endsWith('.localhost') ||
+    lower.endsWith('.local') ||
+    lower.endsWith('.internal')
+  ) {
+    return true;
+  }
+  if (net.isIP(lower)) {
+    return isPrivateOrLocalIp(lower);
+  }
+  return false;
 }
 
 export function normalizeUrl(rawInput) {
@@ -129,9 +148,7 @@ function detectImageMime(buf, declaredContentType = '') {
 }
 
 async function assertPublicHost(hostname) {
-  if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
-    return false;
-  }
+  if (isExplicitLocalTarget(hostname)) return false;
   if (net.isIP(hostname)) {
     return !isPrivateOrLocalIp(hostname);
   }
@@ -172,6 +189,7 @@ function parseAttr(tag, name) {
 
 function parseMaxIconSize(sizesAttr) {
   if (!sizesAttr) return 0;
+  if (/\bany\b/i.test(sizesAttr)) return 192;
   let best = 0;
   for (const token of sizesAttr.split(/\s+/)) {
     const m = token.match(/^(\d+)x(\d+)$/i);
@@ -182,12 +200,91 @@ function parseMaxIconSize(sizesAttr) {
   return best;
 }
 
+function extractManifestUrl(html, baseUrl) {
+  if (!html) return '';
+  const base = baseUrl instanceof URL ? baseUrl : new URL(baseUrl);
+  const linkTags = html.match(/<link\b[^>]*>/gi) || [];
+  for (const tag of linkTags) {
+    const rel = parseAttr(tag, 'rel').toLowerCase();
+    if (!rel.split(/\s+/).includes('manifest')) continue;
+    const href = parseAttr(tag, 'href');
+    if (!href || href.startsWith('data:')) continue;
+    try {
+      return new URL(href, base).toString();
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
+async function fetchManifestIconCandidates(manifestUrl) {
+  if (!manifestUrl) return [];
+  let parsed;
+  try {
+    parsed = new URL(manifestUrl);
+  } catch {
+    return [];
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return [];
+  if (!(await assertPublicHost(parsed.hostname))) return [];
+
+  try {
+    const res = await fetch(parsed.toString(), {
+      signal: AbortSignal.timeout(1800),
+      redirect: 'follow',
+      headers: {
+        'User-Agent': DESKTOP_USER_AGENT,
+        Accept: 'application/manifest+json,application/json,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9'
+      }
+    });
+    if (!res.ok) return [];
+    const text = (await res.text()).slice(0, 128_000);
+    const json = JSON.parse(text);
+    const icons = Array.isArray(json?.icons) ? json.icons : [];
+    const candidates = [];
+    for (const item of icons) {
+      const src = typeof item?.src === 'string' ? item.src.trim() : '';
+      if (!src || src.startsWith('data:')) continue;
+      try {
+        const resolved = new URL(src, parsed).toString();
+        const sizeScore = parseMaxIconSize(String(item?.sizes || ''));
+        const isSvg = /\.svg(?:$|[?#])/i.test(resolved) || /svg/i.test(String(item?.type || ''));
+        const isPng = /\.png(?:$|[?#])/i.test(resolved) || /png/i.test(String(item?.type || ''));
+        candidates.push({
+          url: resolved,
+          score: 210 + sizeScore + (isPng ? 15 : isSvg ? 10 : 0)
+        });
+      } catch {
+        // ignore invalid manifest icon src
+      }
+    }
+    return candidates;
+  } catch {
+    return [];
+  }
+}
+
+export function buildFallbackResolverUrls(baseUrl) {
+  const base = baseUrl instanceof URL ? baseUrl : new URL(baseUrl);
+  const host = encodeURIComponent(base.hostname);
+  const originUrl = encodeURIComponent(base.origin);
+  return [
+    `https://www.google.com/s2/favicons?domain=${host}&sz=128`,
+    `https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${originUrl}&size=128`,
+    `https://unavatar.io/${host}?fallback=false`,
+    `https://icon.horse/icon/${host}`,
+    `https://icons.duckduckgo.com/ip3/${host}.ico`
+  ];
+}
+
 /**
- * Extracts and ranks icon URLs from HTML <link> tags alongside /favicon.ico
- * and public favicon fallback resolvers.
+ * Extracts and ranks desktop website icon URLs from HTML <link> tags alongside
+ * optional manifest icons, origin root files, and public favicon fallback resolvers.
  */
-export function collectIconCandidates(html, baseUrl) {
-  const scored = [];
+export function collectIconCandidates(html, baseUrl, extraScoredIcons = []) {
+  const scored = Array.isArray(extraScoredIcons) ? [...extraScoredIcons] : [];
   const base = baseUrl instanceof URL ? baseUrl : new URL(baseUrl);
 
   if (html) {
@@ -201,15 +298,34 @@ export function collectIconCandidates(html, baseUrl) {
       if (!isApple && !isIcon) continue;
 
       const href = parseAttr(tag, 'href');
-      if (!href || href.startsWith('data:')) continue;
+      if (!href) continue;
+      if (href.startsWith('data:')) {
+        if (href.startsWith('data:image/')) {
+          scored.push({ url: href, score: 255 });
+        }
+        continue;
+      }
 
       try {
         const resolved = new URL(href, base).toString();
+        const typeAttr = parseAttr(tag, 'type').toLowerCase();
         const sizeScore = parseMaxIconSize(parseAttr(tag, 'sizes'));
-        const isSvg = /\.svg(?:$|[?#])/i.test(resolved);
-        const baseScore = isApple ? 250 : 120;
-        const score = baseScore + sizeScore - (isSvg ? 20 : 0);
-        scored.push({ url: resolved, score });
+        const isSvg = /\.svg(?:$|[?#])/i.test(resolved) || typeAttr.includes('svg');
+        const isIco = /\.ico(?:$|[?#])/i.test(resolved) || typeAttr.includes('icon');
+        const isPng = /\.png(?:$|[?#])/i.test(resolved) || typeAttr.includes('png');
+
+        let baseScore;
+        if (isApple) {
+          baseScore = 220;
+        } else if (sizeScore >= 48 || ((isPng || isSvg) && sizeScore === 0)) {
+          // Prioritize clear desktop tab favicons before apple-touch-icon when not tiny 16x16
+          baseScore = 260;
+        } else {
+          baseScore = 140;
+        }
+
+        const formatBonus = isPng ? 15 : isSvg ? 10 : isIco ? -10 : 5;
+        scored.push({ url: resolved, score: baseScore + sizeScore + formatBonus });
       } catch {
         // ignore malformed hrefs
       }
@@ -229,17 +345,52 @@ export function collectIconCandidates(html, baseUrl) {
   for (const item of scored.slice(0, 6)) {
     pushUnique(item.url);
   }
+  pushUnique(new URL('/favicon.png', base).toString());
   pushUnique(new URL('/apple-touch-icon.png', base).toString());
   pushUnique(new URL('/favicon.ico', base).toString());
 
-  const host = encodeURIComponent(base.hostname);
-  pushUnique(`https://www.google.com/s2/favicons?domain=${host}&sz=128`);
-  pushUnique(`https://icons.duckduckgo.com/ip3/${host}.ico`);
+  for (const resolverUrl of buildFallbackResolverUrls(base)) {
+    pushUnique(resolverUrl);
+  }
 
   return ordered;
 }
 
-async function fetchAsDataUrl(targetUrl, timeoutMs = 4000, maxBytes = 1024 * 1024) {
+function normalizeInlineDataImage(dataUrl, maxBytes = 1024 * 1024) {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return null;
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx === -1) return null;
+  const meta = dataUrl.slice(0, commaIdx).toLowerCase();
+  const payload = dataUrl.slice(commaIdx + 1);
+  if (meta.includes(';base64')) {
+    const buf = Buffer.from(payload, 'base64');
+    if (buf.length < 50 || buf.length > maxBytes) return null;
+    if (meta.startsWith('data:image/x-icon') || meta.startsWith('data:image/vnd.microsoft.icon')) {
+      const embeddedPng = extractLargestPngFromIco(buf);
+      if (embeddedPng) {
+        return `data:image/png;base64,${embeddedPng.toString('base64')}`;
+      }
+    }
+    return dataUrl;
+  }
+  if (meta.startsWith('data:image/svg+xml')) {
+    try {
+      const decoded = decodeURIComponent(payload);
+      const buf = Buffer.from(decoded, 'utf8');
+      if (buf.length < 20 || buf.length > maxBytes) return null;
+      return `data:image/svg+xml;base64,${buf.toString('base64')}`;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+async function fetchAsDataUrl(targetUrl, timeoutMs = 2400, maxBytes = 1024 * 1024) {
+  if (targetUrl.startsWith('data:')) {
+    return normalizeInlineDataImage(targetUrl, maxBytes);
+  }
+
   let parsed;
   try {
     parsed = new URL(targetUrl);
@@ -256,9 +407,9 @@ async function fetchAsDataUrl(targetUrl, timeoutMs = 4000, maxBytes = 1024 * 102
       signal: controller.signal,
       redirect: 'follow',
       headers: {
-        'User-Agent':
-          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        Accept: 'image/png,image/webp,image/jpeg,image/svg+xml,image/*,*/*;q=0.8'
+        'User-Agent': DESKTOP_USER_AGENT,
+        Accept: 'image/png,image/webp,image/jpeg,image/svg+xml,image/*,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9'
       }
     });
     if (!res.ok) return null;
@@ -267,7 +418,7 @@ async function fetchAsDataUrl(targetUrl, timeoutMs = 4000, maxBytes = 1024 * 102
     if (declaredType.includes('text/html')) return null;
 
     const buf = Buffer.from(await res.arrayBuffer());
-    if (!buf.length || buf.length > maxBytes) return null;
+    if (buf.length < 80 || buf.length > maxBytes) return null;
 
     const mime = detectImageMime(buf, declaredType);
     if (!mime) return null;
@@ -287,10 +438,12 @@ async function fetchAsDataUrl(targetUrl, timeoutMs = 4000, maxBytes = 1024 * 102
   }
 }
 
-async function fetchFirstValidIcon(urls) {
-  for (const candidateUrl of urls) {
-    const dataUrl = await fetchAsDataUrl(candidateUrl);
-    if (dataUrl) return dataUrl;
+async function fetchFirstValidIcon(urls, batchSize = 3, timeoutMs = 2400) {
+  for (let i = 0; i < urls.length; i += batchSize) {
+    const batch = urls.slice(i, i + batchSize);
+    const results = await Promise.all(batch.map((candidateUrl) => fetchAsDataUrl(candidateUrl, timeoutMs)));
+    const hit = results.find(Boolean);
+    if (hit) return hit;
   }
   return null;
 }
@@ -299,9 +452,8 @@ export async function inspectWebsite(rawUrl) {
   const parsed = normalizeUrl(rawUrl);
   const fallbackName = deriveAppNameFromUrl(parsed);
 
-  // Skip server-side fetch for local/private network addresses (still allowed for APK build)
-  const isPublic = await assertPublicHost(parsed.hostname);
-  if (!isPublic) {
+  // Skip server-side fetch only for explicit local/private targets (still allowed for APK build)
+  if (isExplicitLocalTarget(parsed.hostname)) {
     return {
       url: parsed.toString(),
       appName: fallbackName,
@@ -310,16 +462,27 @@ export async function inspectWebsite(rawUrl) {
     };
   }
 
+  const canConnectOrigin = await assertPublicHost(parsed.hostname);
+  if (!canConnectOrigin) {
+    // Public domain may be blocked/sinkholed by local DNS; still query external favicon resolvers
+    return {
+      url: parsed.toString(),
+      appName: fallbackName,
+      iconDataUrl: await fetchFirstValidIcon(buildFallbackResolverUrls(parsed), 5, 2800),
+      isLocalNetwork: false
+    };
+  }
+
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
+  const timer = setTimeout(() => controller.abort(), 4500);
   try {
     const res = await fetch(parsed.toString(), {
       signal: controller.signal,
       redirect: 'follow',
       headers: {
-        'User-Agent':
-          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml'
+        'User-Agent': DESKTOP_USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9'
       }
     });
 
@@ -343,7 +506,10 @@ export async function inspectWebsite(rawUrl) {
       rawTitle;
 
     const cleanName = (siteName || fallbackName).slice(0, 32).trim() || fallbackName;
-    const iconDataUrl = await fetchFirstValidIcon(collectIconCandidates(html, finalUrl));
+    const manifestUrl = extractManifestUrl(html, finalUrl);
+    const manifestIcons = manifestUrl ? await fetchManifestIconCandidates(manifestUrl) : [];
+    const candidates = collectIconCandidates(html, finalUrl, manifestIcons);
+    const iconDataUrl = await fetchFirstValidIcon(candidates);
 
     return {
       url: finalUrl.toString(),
