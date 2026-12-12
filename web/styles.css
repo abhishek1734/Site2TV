@@ -2445,16 +2445,17 @@ body {
   height: 46px !important;
   padding: 0 18px !important;
   border-radius: 999px !important;
+  border: 1px solid rgba(16, 19, 34, 0.14) !important;
   font-size: 24px !important;
   line-height: 1 !important;
-  box-shadow: 0 10px 28px rgba(6, 123, 73, 0.28), 0 2px 8px rgba(16, 19, 34, 0.08) !important;
+  box-shadow: 0 10px 26px rgba(16, 19, 34, 0.16), 0 2px 8px rgba(16, 19, 34, 0.08) !important;
   transition: transform 240ms var(--ease-framer), box-shadow 240ms var(--ease-framer), filter var(--transition) !important;
 }
 
 .bmc-floating-wrap .bmc-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 32px rgba(6, 123, 73, 0.34), 0 4px 12px rgba(16, 19, 34, 0.1) !important;
-  filter: brightness(1.06);
+  box-shadow: 0 14px 30px rgba(16, 19, 34, 0.22), 0 4px 12px rgba(16, 19, 34, 0.1) !important;
+  filter: brightness(0.98);
 }
 
 .bmc-floating-wrap .bmc-btn-text {
