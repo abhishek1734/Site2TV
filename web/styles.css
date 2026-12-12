@@ -2423,17 +2423,46 @@ body {
   }
 
   .site-footer {
-    padding-bottom: 84px;
+    padding-bottom: 168px;
   }
 }
 
-/* Floating Buy Me a Coffee Button */
+/* Floating Buy Me a Coffee Widget (QR + Button) */
 .bmc-floating-wrap {
   position: fixed;
   right: 24px;
   bottom: 24px;
   z-index: 70;
   max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.bmc-qr-card {
+  display: inline-flex;
+  padding: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E1E5EE;
+  border-radius: 16px;
+  box-shadow: 0 12px 28px rgba(16, 19, 34, 0.12), 0 2px 6px rgba(16, 19, 34, 0.05);
+  text-decoration: none;
+  transition: transform 240ms var(--ease-framer), box-shadow 240ms var(--ease-framer), border-color 240ms var(--ease-framer);
+}
+
+.bmc-qr-card:hover {
+  transform: translateY(-2px);
+  border-color: #CBD5E1;
+  box-shadow: 0 16px 32px rgba(16, 19, 34, 0.16), 0 4px 10px rgba(16, 19, 34, 0.07);
+}
+
+.bmc-qr-card img {
+  display: block;
+  width: 112px;
+  height: 112px;
+  border-radius: 10px;
+  object-fit: contain;
 }
 
 .bmc-floating-wrap .bmc-btn-container {
@@ -2469,10 +2498,36 @@ body {
   transform: none !important;
 }
 
+/* Micro-feedback Toast Notifications */
+.toast-stack {
+  position: fixed;
+  right: 24px;
+  bottom: 226px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+  pointer-events: none;
+}
+
 @media (max-width: 720px) {
   .bmc-floating-wrap {
     right: 16px;
     bottom: max(16px, env(safe-area-inset-bottom));
+    gap: 8px;
+    align-items: flex-end;
+  }
+
+  .bmc-qr-card {
+    padding: 7px;
+    border-radius: 14px;
+  }
+
+  .bmc-qr-card img {
+    width: 78px;
+    height: 78px;
+    border-radius: 8px;
   }
 
   .bmc-floating-wrap .bmc-btn {
@@ -2488,22 +2543,9 @@ body {
   .toast-stack {
     left: 16px;
     right: 16px;
-    bottom: 72px;
+    bottom: 168px;
     max-width: none;
   }
-}
-
-/* Micro-feedback Toast Notifications */
-.toast-stack {
-  position: fixed;
-  right: 24px;
-  bottom: 84px;
-  z-index: 120;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 360px;
-  pointer-events: none;
 }
 
 .toast {
@@ -2597,6 +2639,17 @@ body {
     width: 100%;
     height: 42px;
     justify-content: center;
+  }
+
+  .bmc-qr-card {
+    padding: 6px;
+    border-radius: 12px;
+  }
+
+  .bmc-qr-card img {
+    width: 70px;
+    height: 70px;
+    border-radius: 7px;
   }
 
   .bmc-floating-wrap .bmc-btn {
