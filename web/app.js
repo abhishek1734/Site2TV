@@ -36,9 +36,11 @@ const toolchainPillText = document.getElementById('toolchainPillText');
 const mobileMenuBtn = document.getElementById('mobileMenuBtn');
 const mobileNavDrawer = document.getElementById('mobileNavDrawer');
 
+const previewActiveTile = document.getElementById('previewActiveTile');
 const previewName = document.getElementById('previewName');
 const previewInitial = document.getElementById('previewInitial');
 const previewIconImg = document.getElementById('previewIconImg');
+const siteHeader = document.getElementById('siteHeader');
 
 const resultBox = document.getElementById('resultBox');
 const resultSize = document.getElementById('resultSize');
@@ -82,6 +84,9 @@ const OAUTH_PENDING_KEY = 'site2tv_oauth_pending';
 let currentIconDataUrl = null;
 let currentIconFileName = '';
 let lastInspectedUrl = '';
+let lastPreviewKey = '';
+let inspectRequestSeq = 0;
+let inspectAbortController = null;
 let isBuilding = false;
 let isInspecting = false;
 
@@ -147,6 +152,13 @@ function updateClearUrlVisibility() {
 }
 
 function resetBuilderFields({ notify = true } = {}) {
+  inspectRequestSeq += 1;
+  if (inspectAbortController) {
+    inspectAbortController.abort();
+    inspectAbortController = null;
+  }
+  setInspectLoading(false);
+
   urlInput.value = '';
   appNameInput.value = '';
   appNameInput.dataset.autofilled = '1';
@@ -209,6 +221,14 @@ function updatePreview() {
     chooseIconLabel.textContent = 'Upload Custom Icon';
     resetIconBtn.hidden = true;
   }
+
+  const nextPreviewKey = `${name}::${currentIconDataUrl || ''}`;
+  if (lastPreviewKey && lastPreviewKey !== nextPreviewKey && previewActiveTile) {
+    previewActiveTile.classList.remove('tv-tile-pulse');
+    void previewActiveTile.offsetWidth;
+    previewActiveTile.classList.add('tv-tile-pulse');
+  }
+  lastPreviewKey = nextPreviewKey;
 }
 
 function showError(msg) {
@@ -291,6 +311,13 @@ async function checkHealth() {
 async function inspectUrl() {
   const raw = urlInput.value.trim();
   if (!raw || raw === lastInspectedUrl || isInspecting) return;
+
+  const reqId = ++inspectRequestSeq;
+  if (inspectAbortController) {
+    inspectAbortController.abort();
+  }
+  const controller = new AbortController();
+  inspectAbortController = controller;
   lastInspectedUrl = raw;
 
   showError('');
@@ -299,9 +326,11 @@ async function inspectUrl() {
     const res = await fetch('/api/inspect', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: raw })
+      body: JSON.stringify({ url: raw }),
+      signal: controller.signal
     });
     const data = await readJsonSafe(res);
+    if (reqId !== inspectRequestSeq) return;
     if (!res.ok || !data) {
       showError(data?.error || `Server returned HTTP ${res.status} while inspecting URL.`);
       return;
@@ -326,10 +355,16 @@ async function inspectUrl() {
       : 'Website metadata detected! Customize the name or icon below if you like.';
     inspectHint.hidden = false;
     updatePreview();
-  } catch {
+  } catch (err) {
+    if (err?.name === 'AbortError' || reqId !== inspectRequestSeq) return;
     showError('Network error while inspecting URL.');
   } finally {
-    setInspectLoading(false);
+    if (inspectAbortController === controller) {
+      inspectAbortController = null;
+    }
+    if (reqId === inspectRequestSeq) {
+      setInspectLoading(false);
+    }
   }
 }
 
@@ -1184,6 +1219,70 @@ function initScrollMotion() {
   window.addEventListener('hashchange', () => setTimeout(revealPassedElements, 60));
 }
 
+function initHeaderScrollState() {
+  if (!siteHeader) return;
+  const syncHeader = () => {
+    siteHeader.classList.toggle('is-scrolled', window.scrollY > 12);
+  };
+  syncHeader();
+  window.addEventListener('scroll', syncHeader, { passive: true });
+}
+
+function initInteractiveGlassLighting() {
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches;
+  if (reducedMotion || !finePointer) return;
+
+  const surfaces = document.querySelectorAll('[data-glass-interactive]');
+  for (const el of surfaces) {
+    let rafId = 0;
+    let targetX = 14;
+    let targetY = 8;
+    let currentX = 14;
+    let currentY = 8;
+    let active = false;
+
+    const tick = () => {
+      currentX += (targetX - currentX) * 0.22;
+      currentY += (targetY - currentY) * 0.22;
+      el.style.setProperty('--glass-light-x', `${currentX.toFixed(2)}%`);
+      el.style.setProperty('--glass-light-y', `${currentY.toFixed(2)}%`);
+
+      if (Math.abs(targetX - currentX) > 0.08 || Math.abs(targetY - currentY) > 0.08) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const scheduleTick = () => {
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+
+    el.addEventListener('pointermove', (e) => {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      targetX = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      targetY = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+      if (!active) {
+        active = true;
+        el.style.setProperty('--glass-pointer-active', '1');
+      }
+      scheduleTick();
+    });
+
+    el.addEventListener('pointerleave', () => {
+      active = false;
+      targetX = 14;
+      targetY = 8;
+      el.style.setProperty('--glass-pointer-active', '0');
+      scheduleTick();
+    });
+  }
+}
+
+initHeaderScrollState();
+initInteractiveGlassLighting();
 initScrollMotion();
 updatePreview();
 updateClearUrlVisibility();

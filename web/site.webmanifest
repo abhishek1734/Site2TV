@@ -4,8 +4,8 @@
   "description": "Turn any website link into a standalone Android TV APK with Leanback banner and remote navigation.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAFAFC",
-  "theme_color": "#1454FF",
+  "background_color": "#000000",
+  "theme_color": "#2463FF",
   "icons": [
     {
       "src": "/assets/favicon-48.png",

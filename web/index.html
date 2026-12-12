@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark" />
   <meta name="google-site-verification" content="VAPqtku60NN5IWeeCkr5fHzMUAneBIm1jqTQG4ilAzg" />
   <title>Site2TV — Turn Any Website Link Into an Android TV App</title>
   <meta
@@ -20,11 +22,11 @@
     content="Generate a standalone Android TV APK from any website link with a TV-ready interface, Leanback banner, fullscreen video, and remote-friendly navigation."
   />
   <meta property="og:image" content="https://site2tv.vercel.app/assets/apple-touch-icon.png" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png" />
-  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=2" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=2" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="/site.webmanifest" />
   <script type="application/ld+json">
     {
@@ -38,7 +40,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/styles.css" />
@@ -46,42 +48,41 @@
   <script>document.documentElement.classList.add('js-motion');</script>
 </head>
 <body>
-  <header class="site-header" data-reveal="down" data-delay="0" data-reveal-immediate>
+  <!-- 01. Navigation -->
+  <header id="siteHeader" class="site-header" data-reveal="down" data-delay="0" data-reveal-immediate>
     <div class="container header-inner">
       <div class="header-left">
         <a href="#" class="brand" aria-label="Site2TV home">
-          <img src="/assets/logo.png" alt="Site2TV" class="brand-logo" width="135" height="36" />
+          <img src="/assets/logo.png?v=2" alt="Site2TV" class="brand-logo" width="134" height="36" />
         </a>
-        <span class="header-divider" aria-hidden="true"></span>
-        <span class="brand-tagline">Free Web-to-Android TV Generator</span>
       </div>
 
-      <div class="header-right">
-        <nav class="header-nav" aria-label="Primary navigation">
-          <a href="#how-it-works">How it Works</a>
-          <a href="#features">Features</a>
-          <a href="#faq">FAQ</a>
-        </nav>
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a href="#how-it-works">How it Works</a>
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+      </nav>
 
+      <div class="header-right">
         <div id="toolchainPill" class="status-pill status-checking" role="status" aria-live="polite">
           <span class="status-dot" aria-hidden="true"></span>
           <span id="toolchainPillText">Checking builder...</span>
         </div>
 
-        <button type="button" id="authLoginBtn" class="btn-header-auth">
+        <button type="button" id="authLoginBtn" class="btn-header-auth glass-subtle">
           Log in
         </button>
 
         <div id="authUserBar" class="auth-user-bar" hidden>
-          <button type="button" id="openHistoryBtn" class="btn-header-history">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" id="openHistoryBtn" class="btn-header-history glass-subtle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 8v4l3 3" />
               <circle cx="12" cy="12" r="10" />
             </svg>
             <span>My Apps</span>
             <span id="historyCountBadge" class="history-count" hidden>0</span>
           </button>
-          <button type="button" id="logoutBtn" class="btn-header-logout" title="Sign out">
+          <button type="button" id="logoutBtn" class="btn-header-logout glass-subtle" title="Sign out">
             Log out
           </button>
         </div>
@@ -89,24 +90,25 @@
         <button
           type="button"
           id="mobileMenuBtn"
-          class="mobile-menu-btn"
+          class="mobile-menu-btn glass-subtle"
           aria-label="Toggle navigation menu"
           aria-expanded="false"
           aria-controls="mobileNavDrawer"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
           </svg>
         </button>
       </div>
     </div>
 
-    <div id="mobileNavDrawer" class="mobile-nav-drawer" hidden>
+    <div id="mobileNavDrawer" class="mobile-nav-drawer glass-standard" hidden>
       <a href="#how-it-works">How it Works</a>
       <a href="#features">Features</a>
       <a href="#faq">FAQ</a>
+      <div class="glass-stroke drawer-divider" aria-hidden="true"></div>
       <button type="button" id="mobileAuthBtn" class="mobile-drawer-action">Log in / Sign up</button>
       <button type="button" id="mobileHistoryBtn" class="mobile-drawer-action" hidden>My Apps History</button>
       <button type="button" id="mobileLogoutBtn" class="mobile-drawer-action mobile-drawer-danger" hidden>Log out</button>
@@ -114,40 +116,38 @@
   </header>
 
   <main>
-    <!-- Hero + Primary APK Builder -->
+    <!-- 02 & 03. Hero Introduction + Primary APK Generator -->
     <section class="hero-section">
-      <div class="hero-bg-shapes" aria-hidden="true">
-        <svg class="hero-curve hero-curve-left" viewBox="0 0 560 320" fill="none">
-          <path d="M0 70C150 40 320 95 455 215C498 253 532 288 560 320H0V70Z" fill="#EAF1FF" />
-        </svg>
-        <svg class="hero-curve hero-curve-right" viewBox="0 0 560 320" fill="none">
-          <path d="M560 35C410 30 245 105 115 230C78 265 40 295 0 320H560V35Z" fill="#EAF1FF" />
-        </svg>
+      <div class="hero-optics" aria-hidden="true">
+        <div class="hero-studio-beam"></div>
       </div>
 
       <div class="container hero-inner" data-reveal-immediate>
-        <h1 class="hero-title" data-reveal data-delay="0" data-reveal-immediate>
-          Turn any website link into an<br />
-          <span class="hero-title-accent">Android TV app.</span>
-        </h1>
+        <div class="hero-copy">
+          <p class="hero-eyebrow" data-reveal data-delay="0" data-reveal-immediate>
+            Free Android TV app generator
+          </p>
 
-        <p class="hero-description" data-reveal data-delay="75" data-reveal-immediate>
-          Generate a standalone Android TV APK from any website link with a TV-ready
-          interface, fullscreen video, and remote-friendly navigation.
-        </p>
+          <h1 class="hero-title" data-reveal data-delay="45" data-reveal-immediate>
+            Turn any website into<br />
+            <span class="hero-title-accent">an Android TV app.</span>
+          </h1>
 
-        <div class="section-hairline hero-hairline" data-reveal="line" data-delay="120" data-reveal-immediate aria-hidden="true"></div>
+          <p class="hero-description" data-reveal data-delay="90" data-reveal-immediate>
+            Paste a website link, customize your app, and download an APK built for Android TV and Google TV.
+          </p>
+        </div>
 
-        <!-- Centerpiece APK Builder Card -->
-        <div class="builder-card" data-reveal data-delay="150" data-reveal-immediate>
+        <!-- Centerpiece Prismatic Optical Glass Generator -->
+        <div class="builder-card glass-hero glass-interactive" data-glass-interactive data-reveal data-delay="140" data-reveal-immediate>
           <form id="buildForm" novalidate>
-            <!-- Row 1: Unified URL Input + Detect -->
-            <div class="field-group url-field-group" data-reveal="soft" data-delay="210" data-reveal-immediate>
-              <label class="sr-only" for="urlInput">Website link</label>
-              <div id="dropZone" class="url-bar">
+            <!-- Row 01: Website URL + Detect -->
+            <div class="field-group url-field-group">
+              <label class="sr-only" for="urlInput">Website URL</label>
+              <div id="dropZone" class="url-bar glass-subtle">
                 <div class="url-input-wrap">
                   <span class="url-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                     </svg>
@@ -155,7 +155,7 @@
                   <input
                     id="urlInput"
                     type="url"
-                    placeholder="Paste or drop a website link (e.g. https://jellyfin.org)"
+                    placeholder="Paste or drop your website URL"
                     autocomplete="off"
                     required
                   />
@@ -167,13 +167,13 @@
                     title="Clear link and reset fields"
                     hidden
                   >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <line x1="18" y1="6" x2="6" y2="18" />
                       <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
                   </button>
                 </div>
-                <button type="button" id="inspectBtn" class="btn-detect">
+                <button type="button" id="inspectBtn" class="btn-detect glass-subtle">
                   <span id="inspectSpinner" class="btn-spinner" hidden aria-hidden="true"></span>
                   <span id="inspectBtnText">Detect</span>
                 </button>
@@ -181,20 +181,42 @@
               <p id="inspectHint" class="field-hint" hidden></p>
             </div>
 
-            <!-- Row 2: App Customization -->
+            <!-- Row 02: Signature Blue Glass CTA -->
+            <button type="submit" id="buildBtn" class="btn-primary-cta glass-hero glass-interactive" data-glass-interactive>
+              <span id="buildSpinner" class="btn-spinner" hidden aria-hidden="true"></span>
+              <svg id="buildAndroidIcon" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 0 0-.1521-.5676.416.416 0 0 0-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 0 0-.5677-.1521.4157.4157 0 0 0-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396" />
+              </svg>
+              <span id="buildBtnText">Generate Android TV APK</span>
+              <svg id="buildArrowIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
+
+            <div id="buildProgressWrap" class="build-progress-wrap glass-subtle" hidden role="status" aria-live="polite">
+              <div class="build-progress-track">
+                <div class="build-progress-bar"></div>
+              </div>
+              <span id="buildProgressText" class="build-progress-text">Patching TV banner, manifest, and signing APK...</span>
+            </div>
+
+            <div id="errorBanner" class="alert alert-error" role="alert" hidden></div>
+
+            <!-- Row 03: App Identity -->
             <div class="customization-grid">
-              <div class="field-group" data-reveal="soft" data-delay="260" data-reveal-immediate>
+              <div class="field-group">
                 <label class="field-label" for="appNameInput">TV App Name</label>
                 <input
                   id="appNameInput"
-                  class="text-input"
+                  class="text-input glass-subtle"
                   type="text"
                   maxlength="32"
                   placeholder="My Web TV"
                 />
               </div>
 
-              <div class="field-group" data-reveal="soft" data-delay="310" data-reveal-immediate>
+              <div class="field-group">
                 <label class="field-label" for="iconFileInput">App Icon (Optional)</label>
                 <div class="icon-upload-wrap" id="iconDropTarget">
                   <input
@@ -203,17 +225,17 @@
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
                     hidden
                   />
-                  <button type="button" id="chooseIconBtn" class="upload-btn">
+                  <button type="button" id="chooseIconBtn" class="upload-btn glass-subtle">
                     <img id="btnIconPreview" class="upload-thumb" alt="Selected app icon" hidden />
-                    <svg id="btnUploadIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg id="btnUploadIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                       <polyline points="17 8 12 3 7 8" />
                       <line x1="12" y1="3" x2="12" y2="15" />
                     </svg>
                     <span id="chooseIconLabel">Upload Custom Icon</span>
                   </button>
-                  <button type="button" id="resetIconBtn" class="clear-icon-btn" aria-label="Remove custom icon" hidden>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <button type="button" id="resetIconBtn" class="clear-icon-btn glass-subtle" aria-label="Remove custom icon" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <line x1="18" y1="6" x2="6" y2="18" />
                       <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
@@ -223,101 +245,84 @@
               </div>
             </div>
 
-            <!-- Row 3: App Settings -->
-            <div class="settings-grid">
-              <label class="setting-card" for="remoteNavToggle" data-reveal="soft" data-delay="355" data-reveal-immediate>
-                <input id="remoteNavToggle" class="setting-checkbox-input" type="checkbox" checked />
-                <span class="setting-checkbox-box" aria-hidden="true">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+            <!-- Row 04: Cohesive Application Settings Panel -->
+            <div class="settings-panel glass-subtle" role="group" aria-label="Application settings">
+              <label class="setting-row" for="remoteNavToggle">
+                <span class="setting-main">
+                  <span class="setting-line-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="7" y="2" width="10" height="20" rx="3" />
+                      <circle cx="12" cy="8" r="2" />
+                      <line x1="12" y1="14" x2="12" y2="18" />
+                      <line x1="10" y1="16" x2="14" y2="16" />
+                    </svg>
+                  </span>
+                  <span class="setting-copy">
+                    <strong>TV Remote Control Navigation</strong>
+                    <span>Browse with your TV remote and media keys.</span>
+                  </span>
                 </span>
-                <span class="setting-icon-box" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="7" y="2" width="10" height="20" rx="3" />
-                    <circle cx="12" cy="8" r="2" />
-                    <line x1="12" y1="14" x2="12" y2="18" />
-                    <line x1="10" y1="16" x2="14" y2="16" />
-                  </svg>
-                </span>
-                <span class="setting-copy">
-                  <strong>TV Remote Control Navigation</strong>
-                  <span>Browse cards, links, and media directly with TV remote D-pad &amp; playback keys.</span>
-                </span>
-              </label>
-
-              <label class="setting-card" for="desktopToggle" data-reveal="soft" data-delay="400" data-reveal-immediate>
-                <input id="desktopToggle" class="setting-checkbox-input" type="checkbox" checked />
-                <span class="setting-checkbox-box" aria-hidden="true">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                </span>
-                <span class="setting-icon-box" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="3" width="20" height="14" rx="2" />
-                    <line x1="8" y1="21" x2="16" y2="21" />
-                    <line x1="12" y1="17" x2="12" y2="21" />
-                  </svg>
-                </span>
-                <span class="setting-copy">
-                  <strong>Desktop Browser Mode</strong>
-                  <span>Load full desktop layouts instead of mobile pages.</span>
+                <span class="toggle-control">
+                  <input id="remoteNavToggle" class="setting-checkbox-input" type="checkbox" checked />
+                  <span class="toggle-switch" aria-hidden="true">
+                    <span class="toggle-thumb"></span>
+                  </span>
                 </span>
               </label>
 
-              <label class="setting-card setting-card-wide" for="adblockToggle" data-reveal="soft" data-delay="445" data-reveal-immediate>
-                <input id="adblockToggle" class="setting-checkbox-input" type="checkbox" checked />
-                <span class="setting-checkbox-box" aria-hidden="true">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+              <label class="setting-row" for="desktopToggle">
+                <span class="setting-main">
+                  <span class="setting-line-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="3" width="20" height="14" rx="2" />
+                      <line x1="8" y1="21" x2="16" y2="21" />
+                      <line x1="12" y1="17" x2="12" y2="21" />
+                    </svg>
+                  </span>
+                  <span class="setting-copy">
+                    <strong>Desktop Browser Mode</strong>
+                    <span>Load the desktop version of websites.</span>
+                  </span>
                 </span>
-                <span class="setting-icon-box" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                    <path d="m9 12 2 2 4-4" />
-                  </svg>
+                <span class="toggle-control">
+                  <input id="desktopToggle" class="setting-checkbox-input" type="checkbox" checked />
+                  <span class="toggle-switch" aria-hidden="true">
+                    <span class="toggle-thumb"></span>
+                  </span>
                 </span>
-                <span class="setting-copy">
-                  <strong>Built-in Ad Blocker</strong>
-                  <span>Block third-party ad networks, popups, and redirects inside the app.</span>
+              </label>
+
+              <label class="setting-row" for="adblockToggle">
+                <span class="setting-main">
+                  <span class="setting-line-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <span class="setting-copy">
+                    <strong>Built-in Ad Blocker</strong>
+                    <span>Reduce third-party ads, pop-ups and redirects.</span>
+                  </span>
+                </span>
+                <span class="toggle-control">
+                  <input id="adblockToggle" class="setting-checkbox-input" type="checkbox" checked />
+                  <span class="toggle-switch" aria-hidden="true">
+                    <span class="toggle-thumb"></span>
+                  </span>
                 </span>
               </label>
             </div>
 
-            <!-- Row 4: Primary CTA -->
-            <button type="submit" id="buildBtn" class="btn-primary-cta" data-reveal="soft" data-delay="490" data-reveal-immediate>
-              <span id="buildSpinner" class="btn-spinner" hidden aria-hidden="true"></span>
-              <svg id="buildAndroidIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 0 0-.1521-.5676.416.416 0 0 0-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 0 0-.5677-.1521.4157.4157 0 0 0-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396" />
-              </svg>
-              <span id="buildBtnText">Generate Android TV APK</span>
-              <svg id="buildArrowIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
-            </button>
-
-            <div id="buildProgressWrap" class="build-progress-wrap" hidden role="status" aria-live="polite">
-              <div class="build-progress-track">
-                <div class="build-progress-bar"></div>
-              </div>
-              <span id="buildProgressText" class="build-progress-text">Patching TV banner, manifest, and signing APK...</span>
-            </div>
-
-            <div id="errorBanner" class="alert alert-error" role="alert" hidden></div>
             <div id="toolchainNotice" class="alert alert-warn" role="status" hidden></div>
           </form>
 
-          <!-- Generated APK Output -->
-          <div id="resultBox" class="result-box" hidden aria-live="polite">
+          <!-- Generated APK Success Output -->
+          <div id="resultBox" class="result-box glass-standard" hidden aria-live="polite">
             <div class="result-top">
               <div class="result-badge-row">
                 <span class="badge-ready">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                  <span class="badge-ready-dot" aria-hidden="true"></span>
                   APK Ready
                 </span>
                 <div class="result-pills-right">
@@ -331,71 +336,71 @@
             <div class="result-actions">
               <div class="result-btn-row">
                 <a id="downloadApkLink" class="btn-download-apk" href="#" download>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
                     <line x1="12" y1="15" x2="12" y2="3" />
                   </svg>
                   Download APK
                 </a>
-                <button type="button" id="clearResultBtn" class="btn-clear-result">
+                <button type="button" id="clearResultBtn" class="btn-clear-result glass-subtle">
                   Clear &amp; Build Another
                 </button>
               </div>
 
               <div class="tv-code-box">
                 <div class="tv-code-label">
-                  Direct TV link (enter in <strong>Downloader</strong> app · code <strong id="shortCodeText"></strong> · valid 60 min)
+                  Direct TV link for <strong>Downloader</strong> · code <strong id="shortCodeText"></strong> · valid 60 min
                 </div>
                 <div class="tv-code-row">
                   <code id="shortUrlText"></code>
-                  <button type="button" id="copyUrlBtn" class="btn-copy">Copy</button>
+                  <button type="button" id="copyUrlBtn" class="btn-copy glass-subtle">Copy</button>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Product Benefits Strip -->
-        <div class="benefits-strip">
-          <div class="benefit-item" data-reveal="soft" data-delay="60">
-            <div class="benefit-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- 04. Compact Product Benefits Strip -->
+        <div class="benefits-strip" data-reveal="soft" data-delay="180" data-reveal-immediate>
+          <div class="benefit-item">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
               </svg>
-            </div>
+            </span>
             <div>
               <h3>Fast &amp; Free</h3>
               <p>Generate your app without unnecessary steps.</p>
             </div>
           </div>
 
-          <span class="benefit-divider" data-reveal="vline" data-delay="110" aria-hidden="true"></span>
+          <span class="benefit-divider" aria-hidden="true"></span>
 
-          <div class="benefit-item" data-reveal="soft" data-delay="150">
-            <div class="benefit-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <div class="benefit-item">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="3" width="20" height="14" rx="2" />
                 <line x1="8" y1="21" x2="16" y2="21" />
                 <line x1="12" y1="17" x2="12" y2="21" />
               </svg>
-            </div>
+            </span>
             <div>
               <h3>TV Optimized</h3>
               <p>Designed for Android TV and Google TV.</p>
             </div>
           </div>
 
-          <span class="benefit-divider" data-reveal="vline" data-delay="200" aria-hidden="true"></span>
+          <span class="benefit-divider" aria-hidden="true"></span>
 
-          <div class="benefit-item" data-reveal="soft" data-delay="240">
-            <div class="benefit-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <div class="benefit-item">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 2 7 12 12 22 7 12 2" />
                 <polyline points="2 17 12 22 22 17" />
                 <polyline points="2 12 12 17 22 12" />
               </svg>
-            </div>
+            </span>
             <div>
               <h3>No Signup Required</h3>
               <p>Just paste a link and build.</p>
@@ -405,259 +410,288 @@
       </div>
     </section>
 
-    <!-- How It Works -->
+    <!-- 05. How It Works -->
     <section id="how-it-works" class="content-section" data-reveal-section>
-      <div class="container section-container">
+      <div class="container">
         <div class="section-head">
-          <h2 data-reveal data-delay="0">How It Works</h2>
-          <p data-reveal data-delay="70">Three quick steps from any web URL to a dedicated app tile on your television.</p>
-          <div class="section-hairline" data-reveal="line" data-delay="120" aria-hidden="true"></div>
+          <h2 data-reveal data-delay="0">From website to TV in three steps.</h2>
+          <p data-reveal data-delay="60">Create your TV app with a link and a few simple settings.</p>
         </div>
 
-        <div class="steps-grid">
-          <article class="step-card" data-reveal data-delay="0">
-            <div class="step-illustration">
-              <img src="/assets/step-1.png" alt="Paste website URL into Site2TV" loading="lazy" />
-            </div>
-            <span class="step-num">01</span>
-            <h3>Paste your website link.</h3>
-            <p>Drop or paste any <code>http://</code> or <code>https://</code> link. Site2TV automatically detects the site title and icon when publicly reachable.</p>
-          </article>
+        <div class="steps-showcase">
+          <div class="steps-optical-bridge" aria-hidden="true">
+            <div class="glass-stroke"></div>
+          </div>
 
-          <article class="step-card" data-reveal data-delay="100">
-            <div class="step-illustration">
-              <img src="/assets/step-2.png" alt="Customize TV app name, icon, and remote settings" loading="lazy" />
-            </div>
-            <span class="step-num">02</span>
-            <h3>Customize your Android TV app.</h3>
-            <p>Edit the TV app name, upload a custom square icon, and configure TV remote control, desktop browser mode, and ad blocking.</p>
-          </article>
+          <div class="steps-grid">
+            <article class="step-card glass-corner glass-interactive" data-glass-interactive data-reveal data-delay="0">
+              <div class="step-illus" aria-hidden="true">
+                <div class="illus-url-bar glass-standard">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                  <span class="illus-url-text">https://jellyfin.org</span>
+                  <span class="illus-cursor"></span>
+                  <span class="illus-pill">Detect</span>
+                </div>
+              </div>
+              <span class="step-num">01</span>
+              <h3>Paste your website link.</h3>
+              <p>Drop or paste any <code>http://</code> or <code>https://</code> link. Site2TV automatically detects the site title and icon when reachable.</p>
+            </article>
 
-          <article class="step-card" data-reveal data-delay="200">
-            <div class="step-illustration">
-              <img src="/assets/step-3.png" alt="Download and install generated Android TV APK" loading="lazy" />
-            </div>
-            <span class="step-num">03</span>
-            <h3>Generate and install your APK.</h3>
-            <p>Download your signed Android TV APK directly or open the short link inside the TV Downloader app to install in seconds.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Android TV Preview & Installation Guide -->
-    <section id="features" class="features-section" data-reveal-section>
-      <div class="container features-container">
-        <div class="features-head">
-          <h2 data-reveal data-delay="0">Live Android TV Preview &amp; Install Guide</h2>
-          <p data-reveal data-delay="70">See how your 320 × 180 Leanback banner appears on the TV home screen and how to sideload it.</p>
-          <div class="section-hairline" data-reveal="line" data-delay="120" aria-hidden="true"></div>
-        </div>
-
-        <div class="preview-install-grid">
-          <!-- Left Card: Android TV Home Screen Preview -->
-          <div class="feature-card tv-preview-panel" data-reveal data-delay="0">
-            <div class="feature-card-header">
-              <h3>Android TV Home Screen Preview</h3>
-              <span class="banner-badge">320 × 180 Banner</span>
-            </div>
-
-            <div class="tv-stage">
-              <div class="tv-hardware">
-                <div class="tv-bezel">
-                  <div class="tv-screen">
-                    <div class="tv-top-bar">
-                      <span class="tv-nav-active">Home</span>
-                      <span>Apps</span>
-                      <span class="tv-clock">20:45</span>
-                    </div>
-                    <div class="tv-row-label">Your Apps</div>
-                    <div class="tv-tiles">
-                      <div class="tv-tile active">
-                        <div class="tv-tile-icon" id="previewIconWrap">
-                          <span id="previewInitial">M</span>
-                          <img id="previewIconImg" alt="TV app icon preview" hidden />
-                        </div>
-                        <div class="tv-tile-meta">
-                          <div class="tv-tile-name" id="previewName">My Web TV</div>
-                          <div class="tv-tile-sub">Web App for TV</div>
-                        </div>
-                      </div>
-                      <div class="tv-tile ghost" aria-hidden="true"></div>
-                      <div class="tv-tile ghost" aria-hidden="true"></div>
-                    </div>
+            <article class="step-card glass-corner glass-interactive" data-glass-interactive data-reveal data-delay="90">
+              <div class="step-illus" aria-hidden="true">
+                <div class="illus-identity glass-standard">
+                  <div class="illus-app-row">
+                    <span class="illus-app-badge">J</span>
+                    <span class="illus-app-meta">
+                      <span class="illus-app-title">Jellyfin TV</span>
+                      <span class="illus-app-sub">320 × 180 Leanback</span>
+                    </span>
+                  </div>
+                  <div class="illus-toggle-row">
+                    <span class="illus-toggle-label">TV Remote</span>
+                    <span class="illus-switch-on"><span></span></span>
                   </div>
                 </div>
-                <div class="tv-neck" aria-hidden="true"></div>
-                <div class="tv-base" aria-hidden="true"></div>
-                <div class="tv-shadow" aria-hidden="true"></div>
               </div>
-            </div>
-          </div>
+              <span class="step-num">02</span>
+              <h3>Make it yours.</h3>
+              <p>Edit the TV app name, upload a custom square icon, and configure TV remote control, desktop browser mode, and ad blocking.</p>
+            </article>
 
-          <!-- Right Card: Installation Guide -->
-          <div class="feature-card install-panel" data-reveal data-delay="120">
-            <div class="feature-card-header install-card-header">
-              <h3>Install on Android TV &amp; Google TV</h3>
-              <div class="platform-badges">
-                <span class="platform-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 0 0-.1521-.5676.416.416 0 0 0-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 0 0-.5677-.1521.4157.4157 0 0 0-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396" />
-                  </svg>
-                  Android TV
-                </span>
-                <span class="platform-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="2.5" y="4.5" width="19" height="14" rx="3.5" stroke="#4285F4" stroke-width="2.2" />
-                    <path d="M2.5 15C2.5 16.933 4.067 18.5 6 18.5H12V4.5H6C4.067 4.5 2.5 6.067 2.5 8V15Z" stroke="#EA4335" stroke-width="2.2" />
-                    <path d="M6 18.5H18C19.933 18.5 21.5 16.933 21.5 15V11.5H12V18.5" stroke="#34A853" stroke-width="2.2" />
-                    <path d="M2.5 11.5V15C2.5 16.933 4.067 18.5 6 18.5H11" stroke="#FBBC05" stroke-width="2.2" />
-                    <rect x="5" y="7" width="14" height="9" rx="1.5" fill="#F8FAFC" />
-                    <line x1="8" y1="21" x2="16" y2="21" stroke="#64748B" stroke-width="2" stroke-linecap="round" />
-                  </svg>
-                  Google TV
-                </span>
+            <article class="step-card glass-corner glass-interactive" data-glass-interactive data-reveal data-delay="180">
+              <div class="step-illus" aria-hidden="true">
+                <div class="illus-transfer">
+                  <div class="illus-apk-chip glass-standard">
+                    <span class="illus-apk-dot"></span>
+                    <span class="illus-apk-name">app-tv.apk</span>
+                  </div>
+                  <span class="illus-beam"></span>
+                  <div class="illus-tv-mini glass-standard">
+                    <span class="illus-tv-tile"></span>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            <ol class="install-timeline">
-              <li class="timeline-step" data-reveal="soft" data-delay="80">
-                <span class="timeline-num" aria-hidden="true">1</span>
-                <span class="timeline-icon" aria-hidden="true">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </span>
-                <div class="timeline-copy">
-                  <h4>Allow app installs on your TV</h4>
-                  <p>Open <em>Settings → Apps → Security &amp; Restrictions → Unknown sources</em> (or enable <em>Install unknown apps</em>).</p>
-                </div>
-              </li>
-
-              <li class="timeline-step" data-reveal="soft" data-delay="160">
-                <span class="timeline-num" aria-hidden="true">2</span>
-                <span class="timeline-icon" aria-hidden="true">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                </span>
-                <div class="timeline-copy">
-                  <h4>Transfer or download the APK</h4>
-                  <p>Send the downloaded <code>.apk</code> using a USB drive or <em>Send Files to TV</em>, or open the <em>Downloader</em> app and enter the generated link.</p>
-                </div>
-              </li>
-
-              <li class="timeline-step" data-reveal="soft" data-delay="240">
-                <span class="timeline-num" aria-hidden="true">3</span>
-                <span class="timeline-icon" aria-hidden="true">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="6 3 20 12 6 21 6 3" />
-                  </svg>
-                </span>
-                <div class="timeline-copy">
-                  <h4>Launch &amp; control with your remote</h4>
-                  <p>Open the app from your TV home screen and browse directly with D-pad, OK, and media keys. Press Menu or Info anytime to toggle a backup mouse cursor.</p>
-                </div>
-              </li>
-            </ol>
+              <span class="step-num">03</span>
+              <h3>Generate and install.</h3>
+              <p>Download your signed Android TV APK directly or enter the generated short link inside the TV Downloader app.</p>
+            </article>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- FAQ -->
-    <section id="faq" class="content-section" data-reveal-section>
-      <div class="container section-container faq-container">
+    <!-- 06. Live Android TV Preview -->
+    <section id="features" class="tv-showcase-section" data-reveal-section>
+      <div class="container">
         <div class="section-head">
-          <h2 data-reveal data-delay="0">Frequently Asked Questions</h2>
-          <p data-reveal data-delay="70">Everything you need to know about creating and installing Site2TV apps.</p>
-          <div class="section-hairline" data-reveal="line" data-delay="120" aria-hidden="true"></div>
+          <span class="section-meta-badge glass-subtle" data-reveal="soft" data-delay="0">320 × 180 Leanback Banner</span>
+          <h2 data-reveal data-delay="45">See it on the big screen.</h2>
+          <p data-reveal data-delay="90">Preview how your app will appear on your Android TV home screen.</p>
         </div>
 
-        <div class="faq-list">
-          <div class="faq-item" data-reveal="soft" data-delay="0">
-            <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="faq-1">
-              <span>What is Site2TV?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            <div id="faq-1" class="faq-panel is-open">
-              <div class="faq-panel-inner">
-                <p>Site2TV wraps any website URL into a standalone, signed Android TV APK with a 320 × 180 Leanback TV banner, fullscreen HTML5 video support, persistent cookies, and remote navigation.</p>
+        <div class="tv-showcase-stage" data-reveal data-delay="130">
+          <div class="tv-ambient-glow" aria-hidden="true"></div>
+          <div class="tv-hardware">
+            <div class="tv-bezel glass-hero glass-interactive" data-glass-interactive>
+              <div class="tv-screen">
+                <div class="tv-screen-sheen" aria-hidden="true"></div>
+                <div class="tv-top-bar">
+                  <span class="tv-nav-active">Home</span>
+                  <span>Apps</span>
+                  <span>Library</span>
+                  <span class="tv-clock">20:45</span>
+                </div>
+
+                <div class="tv-stage-hero">
+                  <div class="tv-stage-meta">
+                    <span class="tv-stage-kicker">Android TV Home</span>
+                    <span class="tv-stage-title">Your Apps</span>
+                  </div>
+                </div>
+
+                <div class="tv-tiles">
+                  <div id="previewActiveTile" class="tv-tile active">
+                    <div class="tv-tile-icon" id="previewIconWrap">
+                      <span id="previewInitial">M</span>
+                      <img id="previewIconImg" alt="TV app icon preview" hidden />
+                    </div>
+                    <div class="tv-tile-meta">
+                      <div class="tv-tile-name" id="previewName">My Web TV</div>
+                      <div class="tv-tile-sub">Web App for TV</div>
+                    </div>
+                  </div>
+                  <div class="tv-tile ghost" aria-hidden="true">
+                    <span class="tv-ghost-bar"></span>
+                  </div>
+                  <div class="tv-tile ghost" aria-hidden="true">
+                    <span class="tv-ghost-bar"></span>
+                  </div>
+                </div>
               </div>
+            </div>
+            <div class="tv-stand-neck" aria-hidden="true"></div>
+            <div class="tv-stand-base" aria-hidden="true"></div>
+            <div class="tv-floor-shadow" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. Installation Guide -->
+    <section id="install-guide" class="install-section" data-reveal-section>
+      <div class="container">
+        <div class="install-layout">
+          <div class="install-intro" data-reveal data-delay="0">
+            <h2>Install on Android TV &amp; Google TV</h2>
+            <p>Sideload your signed APK directly via USB, local transfer, or the Downloader app.</p>
+            <div class="platform-badges">
+              <span class="platform-pill glass-subtle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 0 0-.1521-.5676.416.416 0 0 0-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 0 0-.5677-.1521.4157.4157 0 0 0-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396" />
+                </svg>
+                Android TV
+              </span>
+              <span class="platform-pill glass-subtle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="2.5" y="4.5" width="19" height="14" rx="3.5" stroke="#82ADFF" stroke-width="2" />
+                  <path d="M6.5 9.5H17.5" stroke="#F5F5F7" stroke-width="1.6" stroke-linecap="round" />
+                  <line x1="8" y1="21" x2="16" y2="21" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+                Google TV
+              </span>
             </div>
           </div>
 
-          <div class="faq-item" data-reveal="soft" data-delay="40">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-2">
-              <span>Which websites are supported?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            <div id="faq-2" class="faq-panel" hidden>
-              <div class="faq-panel-inner">
-                <p>Any standard <code>http://</code> or <code>https://</code> website, web app, dashboard, or local-network service (such as Jellyfin, Home Assistant, or Plex Web on your LAN).</p>
+          <ol class="install-timeline">
+            <li class="timeline-step" data-reveal="soft" data-delay="60">
+              <span class="timeline-num glass-subtle" aria-hidden="true">01</span>
+              <div class="timeline-copy">
+                <h4>Allow app installation</h4>
+                <p>Open <em>Settings → Apps → Security &amp; Restrictions → Unknown sources</em> (or enable <em>Install unknown apps</em>).</p>
               </div>
-            </div>
+            </li>
+
+            <li class="timeline-step" data-reveal="soft" data-delay="120">
+              <span class="timeline-num glass-subtle" aria-hidden="true">02</span>
+              <div class="timeline-copy">
+                <h4>Transfer or download the APK</h4>
+                <p>Send the downloaded <code>.apk</code> using a USB drive or <em>Send Files to TV</em>, or open the <em>Downloader</em> app and enter the generated short link.</p>
+              </div>
+            </li>
+
+            <li class="timeline-step" data-reveal="soft" data-delay="180">
+              <span class="timeline-num glass-subtle" aria-hidden="true">03</span>
+              <div class="timeline-copy">
+                <h4>Launch with your remote</h4>
+                <p>Open the app from your TV home screen and browse directly with D-pad, OK, and media keys. Press <em>Menu</em> or <em>Info</em> anytime to toggle a backup mouse cursor.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08. Editorial FAQ -->
+    <section id="faq" class="faq-section" data-reveal-section>
+      <div class="container">
+        <div class="faq-layout">
+          <div class="faq-intro" data-reveal data-delay="0">
+            <h2>Frequently asked questions.</h2>
+            <p>Everything you need to know about creating, signing, and installing Site2TV apps.</p>
           </div>
 
-          <div class="faq-item" data-reveal="soft" data-delay="60">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-3">
-              <span>How do I install the generated APK?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            <div id="faq-3" class="faq-panel" hidden>
-              <div class="faq-panel-inner">
-                <p>Enable <em>Install unknown apps</em> on your TV, then either copy the downloaded <code>.apk</code> via USB / <em>Send Files to TV</em> or enter the generated short URL in the TV <strong>Downloader</strong> app.</p>
+          <div class="faq-list">
+            <div class="faq-item" data-reveal="soft" data-delay="0">
+              <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="faq-1">
+                <span>What is Site2TV?</span>
+                <svg class="faq-plus" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <div id="faq-1" class="faq-panel is-open">
+                <div class="faq-panel-inner">
+                  <p>Site2TV wraps any website URL into a standalone, signed Android TV APK with a 320 × 180 Leanback TV banner, fullscreen HTML5 video support, persistent cookies, and remote navigation.</p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item" data-reveal="soft" data-delay="60">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-4">
-              <span>Does it work on Google TV?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            <div id="faq-4" class="faq-panel" hidden>
-              <div class="faq-panel-inner">
-                <p>Yes. Every APK targets Android 5.0+ (API 21–35) and declares both <code>LAUNCHER</code> and <code>LEANBACK_LAUNCHER</code> with a TV banner, so it works on Android TV, Google TV, and Fire OS devices.</p>
+            <div class="faq-item" data-reveal="soft" data-delay="40">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-2">
+                <span>Which websites are supported?</span>
+                <svg class="faq-plus" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <div id="faq-2" class="faq-panel" hidden>
+                <div class="faq-panel-inner">
+                  <p>Any standard <code>http://</code> or <code>https://</code> website, web app, dashboard, or local-network service (such as Jellyfin, Home Assistant, or Plex Web on your LAN).</p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item" data-reveal="soft" data-delay="60">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-5">
-              <span>How does TV remote navigation work?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            <div id="faq-5" class="faq-panel" hidden>
-              <div class="faq-panel-inner">
-                <p>Your TV remote's D-pad arrows highlight links, cards, and inputs with a clear TV focus ring, OK clicks or submits search bars, and Play/Pause/Rewind/Fast-Forward keys control video directly. Press the <strong>Menu</strong> or <strong>Info</strong> key anytime if you need the backup mouse cursor.</p>
+            <div class="faq-item" data-reveal="soft" data-delay="60">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-3">
+                <span>How do I install the generated APK?</span>
+                <svg class="faq-plus" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <div id="faq-3" class="faq-panel" hidden>
+                <div class="faq-panel-inner">
+                  <p>Enable <em>Install unknown apps</em> on your TV, then either copy the downloaded <code>.apk</code> via USB / <em>Send Files to TV</em> or enter the generated short URL in the TV <strong>Downloader</strong> app.</p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="faq-item" data-reveal="soft" data-delay="60">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-6">
-              <span>Are there any website compatibility limitations?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            <div id="faq-6" class="faq-panel" hidden>
-              <div class="faq-panel-inner">
-                <p>Sites that enforce hardware Widevine DRM (such as Netflix or Disney+) or block embedded WebView OAuth logins (such as Google Sign-In) may restrict playback or sign-in inside a WebView.</p>
+            <div class="faq-item" data-reveal="soft" data-delay="60">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-4">
+                <span>Does it work on Google TV?</span>
+                <svg class="faq-plus" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <div id="faq-4" class="faq-panel" hidden>
+                <div class="faq-panel-inner">
+                  <p>Yes. Every APK targets Android 5.0+ (API 21–35) and declares both <code>LAUNCHER</code> and <code>LEANBACK_LAUNCHER</code> with a TV banner, so it works on Android TV, Google TV, and Fire OS devices.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item" data-reveal="soft" data-delay="60">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-5">
+                <span>How does TV remote navigation work?</span>
+                <svg class="faq-plus" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <div id="faq-5" class="faq-panel" hidden>
+                <div class="faq-panel-inner">
+                  <p>Your TV remote's D-pad arrows highlight links, cards, and inputs with a clear TV focus ring, OK clicks or submits search bars, and Play/Pause/Rewind/Fast-Forward keys control video directly. Press the <strong>Menu</strong> or <strong>Info</strong> key anytime if you need the backup mouse cursor.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item" data-reveal="soft" data-delay="60">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-6">
+                <span>Are there any website compatibility limitations?</span>
+                <svg class="faq-plus" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <div id="faq-6" class="faq-panel" hidden>
+                <div class="faq-panel-inner">
+                  <p>Sites that enforce hardware Widevine DRM (such as Netflix or Disney+) or block embedded WebView OAuth logins (such as Google Sign-In) may restrict playback or sign-in inside a WebView.</p>
+                </div>
               </div>
             </div>
           </div>
@@ -666,22 +700,24 @@
     </section>
   </main>
 
+  <!-- 09. Spacious Dark Footer -->
   <footer class="site-footer" data-reveal-section>
+    <div class="glass-stroke footer-optical-line" aria-hidden="true"></div>
     <div class="container footer-inner">
       <div class="footer-brand" data-reveal="soft" data-delay="0">
         <a href="#" class="brand" aria-label="Site2TV home">
-          <img src="/assets/logo.png" alt="Site2TV" class="brand-logo brand-logo-footer" width="120" height="32" />
+          <img src="/assets/logo.png?v=2" alt="Site2TV" class="brand-logo brand-logo-footer" width="119" height="32" />
         </a>
         <p>Turn any website link into a standalone Android TV app with Leanback banner and remote navigation.</p>
       </div>
 
-      <div class="footer-links" data-reveal="soft" data-delay="80">
+      <div class="footer-links" data-reveal="soft" data-delay="70">
         <a href="#how-it-works">How it Works</a>
         <a href="#features">Features</a>
         <a href="#faq">FAQ</a>
       </div>
 
-      <div class="bmc-floating-wrap" data-reveal="soft" data-delay="700" data-reveal-immediate>
+      <div class="bmc-footer-widget" data-reveal="soft" data-delay="110">
         <a
           href="https://buymeacoffee.com/abhishekumar"
           target="_blank"
@@ -689,32 +725,48 @@
           class="bmc-qr-card"
           aria-label="Scan QR code to Buy me a coffee"
         >
-          <img src="/assets/bmc-qr.png" alt="Buy me a coffee QR code" width="112" height="112" />
+          <img src="/assets/bmc-qr.png" alt="Buy me a coffee QR code" width="96" height="96" />
         </a>
-        <script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="abhishekumar" data-color="#FFDD00" data-emoji="☕"  data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff" ></script>
+        <a
+          href="https://buymeacoffee.com/abhishekumar"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="bmc-btn bmc-glass-btn glass-standard"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+            <line x1="6" y1="2" x2="6" y2="4" />
+            <line x1="10" y1="2" x2="10" y2="4" />
+            <line x1="14" y1="2" x2="14" y2="4" />
+          </svg>
+          <span>Buy me a coffee</span>
+        </a>
       </div>
 
-      <p class="footer-copy" data-reveal="soft" data-delay="150">&copy; <span id="footerYear">2026</span> Site2TV. Free Web-to-Android TV Generator.</p>
+      <div class="footer-bottom">
+        <p class="footer-copy" data-reveal="soft" data-delay="140">&copy; <span id="footerYear">2026</span> Site2TV. Free Web-to-Android TV Generator.</p>
+      </div>
     </div>
   </footer>
 
   <!-- Auth Modal -->
   <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
-    <div class="modal-card modal-card-sm">
+    <div class="modal-card modal-card-sm glass-hero">
       <div class="modal-header">
         <div>
           <h2 id="authModalTitle">Sign in to Site2TV</h2>
           <p class="modal-subtitle">Save generated APKs to your account history and download them anytime.</p>
         </div>
-        <button type="button" class="modal-close-btn" data-close-modal="authModal" aria-label="Close modal">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="modal-close-btn glass-subtle" data-close-modal="authModal" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         </button>
       </div>
 
-      <div class="auth-tabs" role="tablist">
+      <div class="auth-tabs glass-subtle" role="tablist">
         <button type="button" id="authTabSignIn" class="auth-tab active" role="tab" aria-selected="true">Log in</button>
         <button type="button" id="authTabSignUp" class="auth-tab" role="tab" aria-selected="false">Sign up</button>
       </div>
@@ -723,8 +775,8 @@
         Account login is waiting for Supabase setup (<code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code>). Guests can still build APKs without signing in.
       </div>
 
-      <button type="button" id="googleAuthBtn" class="btn-google">
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <button type="button" id="googleAuthBtn" class="btn-google glass-subtle">
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
           <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
           <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
@@ -738,13 +790,13 @@
       <form id="authForm" class="auth-form" novalidate>
         <div>
           <label class="field-label" for="authEmailInput">Email address</label>
-          <input id="authEmailInput" class="text-input" type="email" autocomplete="email" placeholder="you@example.com" required />
+          <input id="authEmailInput" class="text-input glass-subtle" type="email" autocomplete="email" placeholder="you@example.com" required />
         </div>
         <div>
           <label class="field-label" for="authPasswordInput">Password</label>
-          <input id="authPasswordInput" class="text-input" type="password" autocomplete="current-password" minlength="6" placeholder="Minimum 6 characters" required />
+          <input id="authPasswordInput" class="text-input glass-subtle" type="password" autocomplete="current-password" minlength="6" placeholder="Minimum 6 characters" required />
         </div>
-        <button type="submit" id="authSubmitBtn" class="btn-primary-cta modal-submit-btn">Log in</button>
+        <button type="submit" id="authSubmitBtn" class="btn-primary-cta modal-submit-btn glass-hero">Log in</button>
       </form>
 
       <div id="authMessage" class="alert" hidden></div>
@@ -753,14 +805,14 @@
 
   <!-- My TV Apps History Modal -->
   <div id="historyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle" hidden>
-    <div class="modal-card modal-card-lg">
+    <div class="modal-card modal-card-lg glass-hero">
       <div class="modal-header">
         <div>
           <h2 id="historyModalTitle">My TV Apps</h2>
           <p id="historyUserEmail" class="modal-subtitle"></p>
         </div>
-        <button type="button" class="modal-close-btn" data-close-modal="historyModal" aria-label="Close modal">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="modal-close-btn glass-subtle" data-close-modal="historyModal" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
