@@ -2423,7 +2423,23 @@ body {
   }
 
   .site-footer {
-    padding-bottom: 168px;
+    padding: 36px 0 max(36px, env(safe-area-inset-bottom));
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+
+  .footer-links {
+    flex-wrap: wrap;
+    gap: 16px 22px;
+  }
+
+  .footer-copy {
+    text-align: center;
+    padding-top: 2px;
   }
 }
 
@@ -2513,27 +2529,37 @@ body {
 
 @media (max-width: 720px) {
   .bmc-floating-wrap {
-    right: 16px;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    gap: 8px;
-    align-items: flex-end;
+    position: static;
+    right: auto;
+    bottom: auto;
+    z-index: auto;
+    width: 100%;
+    max-width: 100%;
+    padding: 18px 16px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
   }
 
   .bmc-qr-card {
-    padding: 7px;
-    border-radius: 14px;
+    padding: 9px;
+    border-radius: 15px;
+    box-shadow: 0 6px 18px rgba(16, 19, 34, 0.08), 0 1px 4px rgba(16, 19, 34, 0.04);
   }
 
   .bmc-qr-card img {
-    width: 78px;
-    height: 78px;
-    border-radius: 8px;
+    width: 100px;
+    height: 100px;
+    border-radius: 9px;
   }
 
   .bmc-floating-wrap .bmc-btn {
-    height: 42px !important;
-    padding: 0 14px !important;
-    font-size: 21px !important;
+    height: 44px !important;
+    padding: 0 18px !important;
+    font-size: 22px !important;
   }
 
   .bmc-floating-wrap .bmc-btn svg {
@@ -2543,7 +2569,7 @@ body {
   .toast-stack {
     left: 16px;
     right: 16px;
-    bottom: 168px;
+    bottom: max(16px, env(safe-area-inset-bottom));
     max-width: none;
   }
 }
@@ -2641,25 +2667,30 @@ body {
     justify-content: center;
   }
 
+  .bmc-floating-wrap {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
   .bmc-qr-card {
-    padding: 6px;
-    border-radius: 12px;
+    padding: 8px;
+    border-radius: 14px;
   }
 
   .bmc-qr-card img {
-    width: 70px;
-    height: 70px;
-    border-radius: 7px;
+    width: 96px;
+    height: 96px;
+    border-radius: 8px;
   }
 
   .bmc-floating-wrap .bmc-btn {
-    height: 40px !important;
-    padding: 0 13px !important;
-    font-size: 19px !important;
+    height: 42px !important;
+    padding: 0 16px !important;
+    font-size: 21px !important;
   }
 
   .bmc-floating-wrap .bmc-btn svg {
-    height: 18px !important;
+    height: 19px !important;
   }
 }
 
