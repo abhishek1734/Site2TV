@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ApkBuilder } from './apkBuilder.js';
-import { deriveAppNameFromUrl, normalizeUrl } from './urlInspector.js';
+import { deriveAppNameFromUrl, inspectWebsite, normalizeUrl } from './urlInspector.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -14,11 +14,18 @@ async function main() {
   const appName = (rawName || deriveAppNameFromUrl(parsed)).slice(0, 32);
 
   const iconB64 = String(process.env.BUILD_ICON_B64 || '').trim();
-  const iconDataUrl = iconB64
+  let iconDataUrl = iconB64
     ? iconB64.startsWith('data:image/')
       ? iconB64
       : `data:image/png;base64,${iconB64}`
     : null;
+
+  if (!iconDataUrl) {
+    const inspected = await inspectWebsite(parsed.toString()).catch(() => null);
+    if (inspected?.iconDataUrl) {
+      iconDataUrl = inspected.iconDataUrl;
+    }
+  }
 
   const enableMouseCursor = process.env.BUILD_MOUSE === 'true';
   const remoteNavigation =

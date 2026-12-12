@@ -84,9 +84,11 @@ const OAUTH_PENDING_KEY = 'site2tv_oauth_pending';
 let currentIconDataUrl = null;
 let currentIconFileName = '';
 let lastInspectedUrl = '';
+let userClearedIconForUrl = '';
 let lastPreviewKey = '';
 let inspectRequestSeq = 0;
 let inspectAbortController = null;
+let activeInspectPromise = null;
 let isBuilding = false;
 let isInspecting = false;
 
@@ -169,6 +171,8 @@ function resetBuilderFields({ notify = true } = {}) {
   resetIconBtn.dataset.autofilled = '0';
 
   lastInspectedUrl = '';
+  userClearedIconForUrl = '';
+  activeInspectPromise = null;
   inspectHint.hidden = true;
   inspectHint.textContent = '';
   showError('');
@@ -310,7 +314,10 @@ async function checkHealth() {
 
 async function inspectUrl() {
   const raw = urlInput.value.trim();
-  if (!raw || raw === lastInspectedUrl || isInspecting) return;
+  if (!raw) return;
+  if (raw === lastInspectedUrl) {
+    return activeInspectPromise || undefined;
+  }
 
   const reqId = ++inspectRequestSeq;
   if (inspectAbortController) {
@@ -322,50 +329,60 @@ async function inspectUrl() {
 
   showError('');
   setInspectLoading(true);
-  try {
-    const res = await fetch('/api/inspect', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: raw }),
-      signal: controller.signal
-    });
-    const data = await readJsonSafe(res);
-    if (reqId !== inspectRequestSeq) return;
-    if (!res.ok || !data) {
-      showError(data?.error || `Server returned HTTP ${res.status} while inspecting URL.`);
-      return;
-    }
+  const promise = (async () => {
+    try {
+      const res = await fetch('/api/inspect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: raw }),
+        signal: controller.signal
+      });
+      const data = await readJsonSafe(res);
+      if (reqId !== inspectRequestSeq) return;
+      if (!res.ok || !data) {
+        showError(data?.error || `Server returned HTTP ${res.status} while inspecting URL.`);
+        return;
+      }
 
-    urlInput.value = data.url;
-    lastInspectedUrl = data.url;
-    updateClearUrlVisibility();
+      urlInput.value = data.url;
+      lastInspectedUrl = data.url;
+      updateClearUrlVisibility();
 
-    if (!appNameInput.value.trim() || appNameInput.dataset.autofilled === '1') {
-      appNameInput.value = data.appName;
-      appNameInput.dataset.autofilled = '1';
-    }
-    if (!currentIconDataUrl || resetIconBtn.dataset.autofilled === '1') {
-      currentIconDataUrl = data.iconDataUrl || null;
-      currentIconFileName = data.iconDataUrl ? 'Detected Site Icon' : '';
-      resetIconBtn.dataset.autofilled = '1';
-    }
+      if (!appNameInput.value.trim() || appNameInput.dataset.autofilled === '1') {
+        appNameInput.value = data.appName;
+        appNameInput.dataset.autofilled = '1';
+      }
+      if (!currentIconDataUrl || resetIconBtn.dataset.autofilled === '1') {
+        if (userClearedIconForUrl !== raw && userClearedIconForUrl !== data.url) {
+          currentIconDataUrl = data.iconDataUrl || null;
+          currentIconFileName = data.iconDataUrl ? 'Detected Site Icon' : '';
+          resetIconBtn.dataset.autofilled = '1';
+        }
+      }
 
-    inspectHint.textContent = data.isLocalNetwork
-      ? 'Local network address detected — skipped server icon fetch; app will load directly on your TV LAN.'
-      : 'Website metadata detected! Customize the name or icon below if you like.';
-    inspectHint.hidden = false;
-    updatePreview();
-  } catch (err) {
-    if (err?.name === 'AbortError' || reqId !== inspectRequestSeq) return;
-    showError('Network error while inspecting URL.');
-  } finally {
-    if (inspectAbortController === controller) {
-      inspectAbortController = null;
+      inspectHint.textContent = data.isLocalNetwork
+        ? 'Local network address detected — skipped server icon fetch; app will load directly on your TV LAN.'
+        : 'Website metadata detected! Customize the name or icon below if you like.';
+      inspectHint.hidden = false;
+      updatePreview();
+    } catch (err) {
+      if (err?.name === 'AbortError' || reqId !== inspectRequestSeq) return;
+      showError('Network error while inspecting URL.');
+    } finally {
+      if (inspectAbortController === controller) {
+        inspectAbortController = null;
+      }
+      if (activeInspectPromise === promise) {
+        activeInspectPromise = null;
+      }
+      if (reqId === inspectRequestSeq) {
+        setInspectLoading(false);
+      }
     }
-    if (reqId === inspectRequestSeq) {
-      setInspectLoading(false);
-    }
-  }
+  })();
+
+  activeInspectPromise = promise;
+  return promise;
 }
 
 function loadIconFile(file) {
@@ -378,6 +395,7 @@ function loadIconFile(file) {
   reader.onload = () => {
     currentIconDataUrl = String(reader.result || '');
     currentIconFileName = file.name || 'Custom Icon';
+    userClearedIconForUrl = '';
     resetIconBtn.dataset.autofilled = '0';
     updatePreview();
   };
@@ -389,7 +407,12 @@ appNameInput.addEventListener('input', () => {
   updatePreview();
 });
 
-urlInput.addEventListener('input', updateClearUrlVisibility);
+urlInput.addEventListener('input', () => {
+  if (urlInput.value.trim() !== userClearedIconForUrl) {
+    userClearedIconForUrl = '';
+  }
+  updateClearUrlVisibility();
+});
 
 urlInput.addEventListener('paste', () => {
   setTimeout(() => {
@@ -473,6 +496,7 @@ resetIconBtn.addEventListener('click', () => {
   currentIconDataUrl = null;
   currentIconFileName = '';
   iconFileInput.value = '';
+  userClearedIconForUrl = urlInput.value.trim();
   resetIconBtn.dataset.autofilled = '0';
   updatePreview();
 });
@@ -493,21 +517,27 @@ function renderBuildResult(data) {
 }
 
 async function compactIconForDispatch(dataUrl) {
-  if (!dataUrl || dataUrl.length <= 32_000) return dataUrl;
+  if (!dataUrl) return null;
+  const isPng = dataUrl.startsWith('data:image/png;base64,');
+  if (isPng && dataUrl.length <= 36_000) return dataUrl;
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const size = 128;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return resolve(null);
-      ctx.drawImage(img, 0, 0, size, size);
-      const out = canvas.toDataURL('image/png');
-      resolve(out.length <= 42_000 ? out : null);
+      for (const size of [128, 96, 72, 64]) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) break;
+        ctx.drawImage(img, 0, 0, size, size);
+        const out = canvas.toDataURL('image/png');
+        if (out.length <= 42_000) {
+          return resolve(out);
+        }
+      }
+      resolve(null);
     };
-    img.onerror = () => resolve(null);
+    img.onerror = () => resolve(dataUrl.length <= 42_000 ? dataUrl : null);
     img.src = dataUrl;
   });
 }
@@ -577,13 +607,21 @@ buildForm.addEventListener('submit', async (e) => {
   }, 1500);
 
   try {
+    if (activeInspectPromise) {
+      await activeInspectPromise;
+    } else if (!currentIconDataUrl && userClearedIconForUrl !== url && url !== lastInspectedUrl) {
+      buildProgressText.textContent = 'Detecting website metadata and icon...';
+      await inspectUrl();
+      showError('');
+    }
+    const resolvedUrl = urlInput.value.trim() || url;
     const iconPayload = await compactIconForDispatch(currentIconDataUrl);
     const useRemoteNav = remoteNavToggle ? remoteNavToggle.checked : true;
     const res = await fetch('/api/build', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        url,
+        url: resolvedUrl,
         appName: appNameInput.value.trim(),
         iconDataUrl: iconPayload,
         remoteNavigation: useRemoteNav,

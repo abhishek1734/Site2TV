@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
+import { extractLargestPngFromIco } from './urlInspector.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -203,7 +204,8 @@ export class ApkBuilder {
           const b64 = iconDataUrl.slice(commaIdx + 1);
           const rawBuf = Buffer.from(b64, 'base64');
           if (rawBuf.length > 0 && rawBuf.length <= 2 * 1024 * 1024) {
-            return await sharp(rawBuf)
+            const imgBuf = extractLargestPngFromIco(rawBuf) || rawBuf;
+            return await sharp(imgBuf)
               .resize(192, 192, { fit: 'contain', background: { r: 15, g: 23, b: 42, alpha: 1 } })
               .png()
               .toBuffer();

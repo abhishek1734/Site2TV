@@ -4,9 +4,16 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { ApkBuilder, generatePackageId, sanitizeFilename } from '../src/apkBuilder.js';
 import { createApp } from '../src/index.js';
-import { deriveAppNameFromUrl, isPrivateOrLocalIp, normalizeUrl } from '../src/urlInspector.js';
+import {
+  collectIconCandidates,
+  deriveAppNameFromUrl,
+  extractLargestPngFromIco,
+  isPrivateOrLocalIp,
+  normalizeUrl
+} from '../src/urlInspector.js';
 import { extractApkFromArtifactZip } from '../../api/_lib/github.mjs';
 import { buildServiceHeaders, extractBearerToken, getSupabaseConfig } from '../../api/_lib/supabase.mjs';
 
@@ -181,4 +188,103 @@ test('AdBlocker hosts asset and UI default blockAds toggle are valid', async () 
     await fs.readFile(path.join(repoRoot, 'android-template/app/src/main/assets/site-profiles.json'), 'utf8')
   );
   assert.equal(profiles['youtube.com']?.disableEngine, true);
+});
+
+function buildTestIco(entries) {
+  const header = Buffer.alloc(6 + entries.length * 16);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(entries.length, 4);
+  let offset = header.length;
+  for (let i = 0; i < entries.length; i += 1) {
+    const { width, height, data } = entries[i];
+    const base = 6 + i * 16;
+    header[base] = width >= 256 ? 0 : width;
+    header[base + 1] = height >= 256 ? 0 : height;
+    header[base + 2] = 0;
+    header[base + 3] = 0;
+    header.writeUInt16LE(1, base + 4);
+    header.writeUInt16LE(32, base + 6);
+    header.writeUInt32LE(data.length, base + 8);
+    header.writeUInt32LE(offset, base + 12);
+    offset += data.length;
+  }
+  return Buffer.concat([header, ...entries.map((e) => e.data)]);
+}
+
+test('extractLargestPngFromIco extracts embedded PNG payload and ignores non-ICO data', async () => {
+  const png64 = await sharp({
+    create: { width: 64, height: 64, channels: 4, background: { r: 220, g: 38, b: 38, alpha: 1 } }
+  })
+    .png()
+    .toBuffer();
+  const png128 = await sharp({
+    create: { width: 128, height: 128, channels: 4, background: { r: 16, g: 185, b: 129, alpha: 1 } }
+  })
+    .png()
+    .toBuffer();
+
+  const ico = buildTestIco([
+    { width: 16, height: 16, data: Buffer.from([0x28, 0x00, 0x00, 0x00, 1, 2, 3, 4]) },
+    { width: 64, height: 64, data: png64 },
+    { width: 128, height: 128, data: png128 }
+  ]);
+
+  const extracted = extractLargestPngFromIco(ico);
+  assert.ok(extracted, 'expected PNG buffer to be extracted from ICO');
+  assert.equal(Buffer.compare(extracted, png128), 0);
+  assert.equal(extractLargestPngFromIco(png64), null);
+});
+
+test('collectIconCandidates prioritizes high-res icons and appends origin/external fallbacks', () => {
+  const html = `
+    <html>
+      <head>
+        <link href="/favicon-16.png" rel="icon" sizes="16x16">
+        <link rel="icon" sizes="192x192" href="assets/logo-192.png">
+        <link rel="apple-touch-icon" href="/apple-icon.png">
+      </head>
+    </html>
+  `;
+  const candidates = collectIconCandidates(html, 'https://stream.example.org/watch/1');
+  assert.equal(candidates[0], 'https://stream.example.org/watch/assets/logo-192.png');
+  assert.equal(candidates[1], 'https://stream.example.org/apple-icon.png');
+  assert.equal(candidates[2], 'https://stream.example.org/favicon-16.png');
+  assert.ok(candidates.includes('https://stream.example.org/favicon.ico'));
+  assert.ok(
+    candidates.some((u) => u.startsWith('https://www.google.com/s2/favicons?domain=stream.example.org'))
+  );
+  assert.ok(
+    candidates.includes('https://icons.duckduckgo.com/ip3/stream.example.org.ico')
+  );
+});
+
+test('ApkBuilder decodes ICO-wrapped PNG into ic_launcher.png and tv_banner.png without monogram fallback', async () => {
+  const redPng = await sharp({
+    create: { width: 96, height: 96, channels: 4, background: { r: 239, g: 68, b: 68, alpha: 1 } }
+  })
+    .png()
+    .toBuffer();
+  const icoBuf = buildTestIco([{ width: 96, height: 96, data: redPng }]);
+  const icoDataUrl = `data:image/x-icon;base64,${icoBuf.toString('base64')}`;
+
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'site2tv-ico-test-'));
+  try {
+    const builder = new ApkBuilder({ workDir: tmpDir });
+    const decoded = await builder.decodeIconBuffer(icoDataUrl, 'TestApp');
+    const monogram = await builder.createMonogramPng('TestApp', 192);
+    assert.notEqual(Buffer.compare(decoded, monogram), 0);
+
+    const centerPixel = await sharp(decoded).extract({ left: 90, top: 90, width: 1, height: 1 }).raw().toBuffer();
+    assert.ok(centerPixel[0] > 200 && centerPixel[1] < 100, 'expected red center pixel from decoded ICO');
+
+    const resDir = path.join(tmpDir, 'res');
+    await builder.renderIconsAndBanner(resDir, 'TestApp', icoDataUrl);
+    const launcherStat = await fs.stat(path.join(resDir, 'mipmap-xxxhdpi', 'ic_launcher.png'));
+    const bannerStat = await fs.stat(path.join(resDir, 'drawable-xhdpi', 'tv_banner.png'));
+    assert.ok(launcherStat.size > 100);
+    assert.ok(bannerStat.size > 1000);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
 });

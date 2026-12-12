@@ -85,10 +85,18 @@ export function createApp() {
           ? req.body.enableMouseCursor
           : !remoteNavigation;
 
+      let resolvedIconDataUrl = req.body?.iconDataUrl || null;
+      if (!resolvedIconDataUrl) {
+        const inspected = await inspectWebsite(parsed.toString()).catch(() => null);
+        if (inspected?.iconDataUrl) {
+          resolvedIconDataUrl = inspected.iconDataUrl;
+        }
+      }
+
       const record = await builder.buildApk({
         url: parsed.toString(),
         appName,
-        iconDataUrl: req.body?.iconDataUrl || null,
+        iconDataUrl: resolvedIconDataUrl,
         enableMouseCursor,
         remoteNavigation,
         desktopMode: req.body?.desktopMode !== false,

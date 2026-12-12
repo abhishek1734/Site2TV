@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { findRunByBuildId, getGitHubConfig, githubRequest } from './_lib/github.mjs';
-import { deriveAppNameFromUrl, normalizeUrl } from './_lib/urlInspector.mjs';
+import { deriveAppNameFromUrl, inspectWebsite, normalizeUrl } from './_lib/urlInspector.mjs';
 
 function extractBase64Icon(iconDataUrl) {
   if (!iconDataUrl || typeof iconDataUrl !== 'string') return '';
@@ -39,6 +39,14 @@ export default async function handler(req, res) {
         ? body.enableMouseCursor
         : !remoteNavigation;
 
+    let resolvedIconB64 = extractBase64Icon(body.iconDataUrl);
+    if (!resolvedIconB64) {
+      const inspected = await inspectWebsite(parsed.toString()).catch(() => null);
+      if (inspected?.iconDataUrl) {
+        resolvedIconB64 = extractBase64Icon(inspected.iconDataUrl);
+      }
+    }
+
     const dispatchRes = await githubRequest(
       `/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${encodeURIComponent(cfg.workflowFile)}/dispatches`,
       {
@@ -50,7 +58,7 @@ export default async function handler(req, res) {
             build_id: buildId,
             url: parsed.toString(),
             app_name: appName,
-            icon_b64: extractBase64Icon(body.iconDataUrl),
+            icon_b64: resolvedIconB64,
             enable_mouse_cursor: String(enableMouseCursor),
             remote_navigation: String(remoteNavigation),
             desktop_mode: String(body.desktopMode !== false),
