@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { ApkBuilder, generatePackageId, sanitizeFilename } from '../src/apkBuilder.js';
@@ -15,6 +15,7 @@ import {
   isPrivateOrLocalIp,
   normalizeUrl
 } from '../src/urlInspector.js';
+import buildHandler from '../../api/build.mjs';
 import { extractApkFromArtifactZip } from '../../api/_lib/github.mjs';
 import { buildServiceHeaders, extractBearerToken, getSupabaseConfig } from '../../api/_lib/supabase.mjs';
 
@@ -310,5 +311,84 @@ test('ApkBuilder decodes ICO-wrapped PNG into ic_launcher.png and tv_banner.png 
     assert.ok(bannerStat.size > 1000);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('api/build keeps enable_mouse_cursor false when remoteNavigation is false (mobile app mode)', async () => {
+  const prevEnv = {
+    GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    GITHUB_OWNER: process.env.GITHUB_OWNER,
+    GITHUB_REPO: process.env.GITHUB_REPO
+  };
+  process.env.GITHUB_TOKEN = 'test-token';
+  process.env.GITHUB_OWNER = 'test-owner';
+  process.env.GITHUB_REPO = 'test-repo';
+
+  const capturedBodies = [];
+  const fetchMock = mock.method(globalThis, 'fetch', async (_url, init = {}) => {
+    if (init.method === 'POST' && init.body) {
+      capturedBodies.push(JSON.parse(init.body));
+      return new Response(null, { status: 204 });
+    }
+    return new Response(JSON.stringify({ workflow_runs: [{ id: 12345, name: 'Build' }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  });
+
+  const makeRes = () => {
+    const res = { statusCode: 200, payload: null };
+    res.status = (code) => {
+      res.statusCode = code;
+      return res;
+    };
+    res.json = (data) => {
+      res.payload = data;
+      return res;
+    };
+    return res;
+  };
+
+  try {
+    const resMobile = makeRes();
+    await buildHandler(
+      {
+        method: 'POST',
+        body: {
+          url: 'http://192.168.1.50:8096',
+          appName: 'MobileTest',
+          remoteNavigation: false,
+          enableMouseCursor: false,
+          desktopMode: false,
+          blockAds: true
+        }
+      },
+      resMobile
+    );
+    assert.equal(resMobile.statusCode, 202);
+    assert.equal(capturedBodies[0].inputs.remote_navigation, 'false');
+    assert.equal(capturedBodies[0].inputs.enable_mouse_cursor, 'false');
+    assert.equal(capturedBodies[0].inputs.desktop_mode, 'false');
+
+    const resOmittedMouse = makeRes();
+    await buildHandler(
+      {
+        method: 'POST',
+        body: {
+          url: 'http://192.168.1.50:8096',
+          remoteNavigation: false
+        }
+      },
+      resOmittedMouse
+    );
+    assert.equal(resOmittedMouse.statusCode, 202);
+    assert.equal(capturedBodies[1].inputs.remote_navigation, 'false');
+    assert.equal(capturedBodies[1].inputs.enable_mouse_cursor, 'false');
+  } finally {
+    fetchMock.mock.restore();
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   }
 });

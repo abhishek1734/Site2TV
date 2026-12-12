@@ -265,9 +265,9 @@ function setBuildLoading(loading, progressMsg = '') {
   isBuilding = loading;
   buildBtn.disabled = loading;
   buildSpinner.hidden = !loading;
-  buildAndroidIcon.hidden = loading;
-  buildArrowIcon.hidden = loading;
-  buildBtnText.textContent = loading ? 'Generating Android TV APK...' : 'Generate Android TV APK';
+  buildAndroidIcon.toggleAttribute('hidden', loading);
+  buildArrowIcon.toggleAttribute('hidden', loading);
+  buildBtnText.textContent = loading ? 'Generating your APK' : 'Generate your APK';
   buildProgressWrap.hidden = !loading;
   if (progressMsg) {
     buildProgressText.textContent = progressMsg;
@@ -632,7 +632,7 @@ buildForm.addEventListener('submit', async (e) => {
         appName: appNameInput.value.trim(),
         iconDataUrl: iconPayload,
         remoteNavigation: useRemoteNav,
-        enableMouseCursor: !useRemoteNav,
+        enableMouseCursor: false,
         desktopMode: desktopToggle.checked,
         blockAds: adblockToggle ? adblockToggle.checked : true
       })
@@ -650,7 +650,7 @@ buildForm.addEventListener('submit', async (e) => {
         runId: data.runId,
         url: data.url,
         appName: data.appName,
-        enableMouseCursor: !useRemoteNav,
+        enableMouseCursor: false,
         desktopMode: desktopToggle.checked,
         blockAds: adblockToggle ? adblockToggle.checked : true
       });

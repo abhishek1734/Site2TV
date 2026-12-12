@@ -80,10 +80,7 @@ export function createApp() {
       const remoteNavigation = hasRemoteParam
         ? req.body.remoteNavigation
         : req.body?.enableMouseCursor !== true;
-      const enableMouseCursor =
-        typeof req.body?.enableMouseCursor === 'boolean'
-          ? req.body.enableMouseCursor
-          : !remoteNavigation;
+      const enableMouseCursor = req.body?.enableMouseCursor === true;
 
       let resolvedIconDataUrl = req.body?.iconDataUrl || null;
       if (!resolvedIconDataUrl) {

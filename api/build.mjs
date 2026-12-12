@@ -34,10 +34,7 @@ export default async function handler(req, res) {
       typeof body.remoteNavigation === 'boolean'
         ? body.remoteNavigation
         : body.enableMouseCursor !== true;
-    const enableMouseCursor =
-      typeof body.enableMouseCursor === 'boolean'
-        ? body.enableMouseCursor
-        : !remoteNavigation;
+    const enableMouseCursor = body.enableMouseCursor === true;
 
     let resolvedIconB64 = extractBase64Icon(body.iconDataUrl);
     if (!resolvedIconB64) {

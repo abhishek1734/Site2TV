@@ -453,7 +453,7 @@ class MainActivity : Activity() {
         }
 
         // Menu / Info button toggles between TV Remote Navigation and Backup Mouse Cursor
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && (config.remoteNavigation || config.enableMouseCursor)) {
             if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_INFO) {
                 toggleMouseMode()
                 return true
